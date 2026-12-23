@@ -1,0 +1,88 @@
+// Filtres des nids, partagés entre la liste et la carte. Gardés dans l'URL pour pouvoir
+// revenir en arrière ou partager une recherche.
+import { bilanSaison, dernierControle, estActif } from './regles.js';
+
+export const FILTRES_VIDES = {
+	q: '',
+	espece: '',
+	certitude: '',
+	commune: '',
+	etat: 'actifs',
+	statut: '',
+	decouvreur: '',
+	bilan: '',
+	aControler: '',
+	tri: 'code'
+};
+
+export function lireFiltres(url) {
+	const f = { ...FILTRES_VIDES };
+	for (const k of Object.keys(f)) {
+		const v = url.searchParams.get(k);
+		if (v != null) f[k] = v;
+	}
+	return f;
+}
+
+export function versRecherche(f) {
+	const p = new URLSearchParams();
+	for (const [k, v] of Object.entries(f)) if (v && v !== FILTRES_VIDES[k]) p.set(k, v);
+	const s = p.toString();
+	return s ? `?${s}` : '';
+}
+
+const norm = (s) =>
+	(s || '')
+		.toString()
+		.normalize('NFD')
+		.replace(/[̀-ͯ]/g, '')
+		.toLowerCase();
+
+/** annee : saison utilisée pour le filtre « bilan de la saison » (sélecteur de la barre du haut) */
+export function filtrerNids(nids, f, { controlesParNid, config, annee = new Date().getFullYear() }) {
+	const q = norm(f.q).trim();
+	const res = [];
+	for (const n of nids) {
+		if (f.etat === 'actifs' && !estActif(n)) continue;
+		if (f.etat && f.etat !== 'actifs' && f.etat !== 'tous' && n.etat !== f.etat) continue;
+		if (f.espece === '__inconnue' ? n.espece : f.espece && n.espece !== f.espece) continue;
+		if (f.certitude && n.certitudeEspece !== f.certitude) continue;
+		if (f.commune && n.commune !== f.commune) continue;
+		if (f.statut && n.statutBoisement !== f.statut) continue;
+		if (f.decouvreur && !(n.decouvreurs || []).includes(f.decouvreur)) continue;
+		if (f.aControler === '1' && !n.aControler) continue;
+		const ctrl = controlesParNid.get(n.code) || [];
+		if (f.bilan) {
+			const b = bilanSaison(n, ctrl, annee, config);
+			if (f.bilan === 'non_controle' && b) continue;
+			if (f.bilan === 'controle' && !b) continue;
+			if (f.bilan === 'occupe' && !b?.occupe) continue;
+			if (['jeunes', 'couple', 'autre'].includes(f.bilan) && b?.categorie !== f.bilan) continue;
+		}
+		if (q) {
+			const texte = norm(
+				[n.code, n.commune, n.lieuDit, n.boisement, n.remarque, n.espece, ...(n.decouvreurs || [])].join(' ')
+			);
+			if (!q.split(/\s+/).every((mot) => texte.includes(mot))) continue;
+		}
+		res.push({ nid: n, dernier: dernierControle(ctrl), controleCetteSaison: ctrl.some((o) => o.annee === annee) });
+	}
+	const cleDernier = (r) => r.dernier?.date || (r.dernier ? `${r.dernier.annee}` : '');
+	if (f.tri === 'commune') res.sort((a, b) => (a.nid.commune || '').localeCompare(b.nid.commune || '', 'fr') || a.nid.code.localeCompare(b.nid.code));
+	else if (f.tri === 'recent') res.sort((a, b) => cleDernier(b).localeCompare(cleDernier(a)));
+	else if (f.tri === 'a_faire')
+		res.sort((a, b) => a.controleCetteSaison - b.controleCetteSaison || b.nid.aControler - a.nid.aControler || a.nid.code.localeCompare(b.nid.code));
+	else if (f.tri === 'ancien') res.sort((a, b) => cleDernier(a).localeCompare(cleDernier(b)));
+	else res.sort((a, b) => a.nid.code.localeCompare(b.nid.code));
+	return res;
+}
+
+export function valeursDistinctes(nids, champ) {
+	const s = new Set();
+	for (const n of nids) {
+		const v = n[champ];
+		if (Array.isArray(v)) v.forEach((x) => x && s.add(x));
+		else if (v) s.add(v);
+	}
+	return [...s].sort((a, b) => a.localeCompare(b, 'fr'));
+}

@@ -1,0 +1,352 @@
+:root {
+	--vert: #2f4f3a;
+	--vert-clair: #e6eee7;
+	--sable: #f5f3ee;
+	--brun: #8a6d3b;
+	--texte: #1f2421;
+	--gris: #575d58;
+	--ligne: #d9d6cc;
+	--rouge: #b42318;
+	--orange: #e8590c;
+	--blanc: #fff;
+	--rayon: 10px;
+	--nav-h: 64px;
+	--haut-h: 52px;
+	font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	color: var(--texte);
+	background: var(--sable);
+	-webkit-text-size-adjust: 100%;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	min-height: 100dvh;
+}
+
+a {
+	color: var(--vert);
+}
+
+h1 {
+	font-size: 1.35rem;
+	margin: 0.2rem 0 0.8rem;
+}
+h2 {
+	font-size: 1.1rem;
+	margin: 1.4rem 0 0.6rem;
+}
+h3 {
+	font-size: 1rem;
+	margin: 1rem 0 0.4rem;
+}
+
+main {
+	padding: calc(var(--haut-h) + 0.8rem) 0.9rem calc(var(--nav-h) + 1.2rem + env(safe-area-inset-bottom));
+	max-width: 1100px;
+	margin: 0 auto;
+}
+
+.carte-pleine main,
+main.plein {
+	padding: var(--haut-h) 0 calc(var(--nav-h) + env(safe-area-inset-bottom));
+	max-width: none;
+}
+
+/* ------------------------------------------------ formulaires */
+label {
+	display: block;
+	font-size: 0.85rem;
+	font-weight: 600;
+	color: var(--gris);
+	margin: 0.8rem 0 0.25rem;
+}
+
+input,
+select,
+textarea,
+button {
+	font: inherit;
+}
+
+input[type='text'],
+input[type='email'],
+input[type='password'],
+input[type='number'],
+input[type='date'],
+input[type='search'],
+select,
+textarea {
+	width: 100%;
+	min-height: 44px;
+	padding: 0.55rem 0.7rem;
+	border: 1px solid var(--ligne);
+	border-radius: 8px;
+	background: var(--blanc);
+	color: var(--texte);
+}
+
+textarea {
+	min-height: 90px;
+	resize: vertical;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+	outline: 2px solid var(--vert);
+	outline-offset: 1px;
+}
+
+.ligne {
+	display: flex;
+	gap: 0.6rem;
+	align-items: end;
+}
+.ligne > * {
+	flex: 1;
+	min-width: 0;
+}
+
+.case {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-weight: 500;
+	color: var(--texte);
+	font-size: 0.95rem;
+	min-height: 44px;
+}
+.case input {
+	width: 22px;
+	height: 22px;
+}
+
+/* ------------------------------------------------ boutons */
+.bouton,
+button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.4rem;
+	min-height: 44px;
+	padding: 0.5rem 1rem;
+	border-radius: 8px;
+	border: 1px solid var(--vert);
+	background: var(--vert);
+	color: var(--blanc);
+	font-weight: 600;
+	text-decoration: none;
+	cursor: pointer;
+}
+.bouton.secondaire,
+button.secondaire {
+	background: var(--blanc);
+	color: var(--vert);
+}
+.bouton.danger,
+button.danger {
+	background: var(--rouge);
+	border-color: var(--rouge);
+}
+button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+.bouton.petit,
+button.petit {
+	min-height: 34px;
+	padding: 0.3rem 0.7rem;
+	font-size: 0.9rem;
+}
+.bouton.large,
+button.large {
+	width: 100%;
+}
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin: 1rem 0;
+}
+
+/* ------------------------------------------------ blocs */
+.bloc {
+	background: var(--blanc);
+	border: 1px solid var(--ligne);
+	border-radius: var(--rayon);
+	padding: 0.9rem;
+	margin-bottom: 0.8rem;
+}
+
+/* Téléphone : dans les formulaires, pas de boîtes (trop de place perdue), un trait entre les parties */
+@media (max-width: 799px) {
+	form .bloc {
+		background: none;
+		border: none;
+		border-radius: 0;
+		padding: 0;
+		margin-bottom: 1rem;
+	}
+	form .bloc ~ .bloc {
+		border-top: 1px solid var(--ligne);
+		padding-top: 0.6rem;
+	}
+}
+
+.liste {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+.liste > li > a,
+.liste > li > .element {
+	display: block;
+	background: var(--blanc);
+	border: 1px solid var(--ligne);
+	border-radius: var(--rayon);
+	padding: 0.7rem 0.8rem;
+	margin-bottom: 0.5rem;
+	text-decoration: none;
+	color: inherit;
+}
+.liste .titre {
+	font-weight: 700;
+	display: flex;
+	gap: 0.5rem;
+	align-items: center;
+	flex-wrap: wrap;
+}
+.liste .sous {
+	color: var(--gris);
+	font-size: 0.88rem;
+	margin-top: 0.2rem;
+}
+
+.pastille {
+	display: inline-block;
+	padding: 0.1rem 0.5rem;
+	border-radius: 999px;
+	font-size: 0.75rem;
+	font-weight: 600;
+	background: var(--vert-clair);
+	color: var(--vert);
+	white-space: nowrap;
+}
+.pastille.attente {
+	background: #fff3bf;
+	color: #7a5b00;
+}
+
+.point {
+	display: inline-block;
+	width: 11px;
+	height: 11px;
+	border-radius: 50%;
+	vertical-align: middle;
+}
+
+.alerte {
+	border-radius: var(--rayon);
+	padding: 0.7rem 0.9rem;
+	margin: 0.6rem 0;
+	font-size: 0.93rem;
+}
+.alerte.info {
+	background: #e7f0fa;
+	color: #1c3d5e;
+}
+.alerte.attention {
+	background: #fff3bf;
+	color: #5c4400;
+}
+.alerte.erreur {
+	background: #fde8e7;
+	color: var(--rouge);
+}
+
+.discret {
+	color: var(--gris);
+	font-size: 0.88rem;
+}
+
+.grille-stats {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+	gap: 0.6rem;
+}
+.stat {
+	display: block;
+	text-decoration: none;
+	color: inherit;
+	background: var(--blanc);
+	border: 1px solid var(--ligne);
+	border-radius: var(--rayon);
+	padding: 0.7rem;
+}
+.stat .valeur {
+	font-size: 1.6rem;
+	font-weight: 700;
+	color: var(--vert);
+}
+a.stat:active {
+	background: var(--vert-clair);
+}
+.stat .libelle {
+	font-size: 0.82rem;
+	color: var(--gris);
+}
+
+table {
+	border-collapse: collapse;
+	width: 100%;
+	font-size: 0.9rem;
+	background: var(--blanc);
+}
+th,
+td {
+	border-bottom: 1px solid var(--ligne);
+	padding: 0.45rem 0.5rem;
+	text-align: left;
+	vertical-align: top;
+}
+th {
+	font-size: 0.8rem;
+	color: var(--gris);
+	font-weight: 600;
+}
+.defilement-h {
+	overflow-x: auto;
+	border: 1px solid var(--ligne);
+	border-radius: var(--rayon);
+}
+
+dl.fiche {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 0.35rem 0.9rem;
+	margin: 0;
+	font-size: 0.93rem;
+}
+dl.fiche dt {
+	color: var(--gris);
+}
+dl.fiche dd {
+	margin: 0;
+}
+
+.filtres {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+	gap: 0 0.6rem;
+}
+
+@media (min-width: 800px) {
+	main {
+		padding-left: 1.5rem;
+		padding-right: 1.5rem;
+	}
+}

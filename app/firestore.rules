@@ -1,0 +1,112 @@
+rules_version = '2';
+
+// Rôles :
+//   lecteur      voit tout sauf les coordonnées des nids, ne saisit rien
+//   participant  voit tout, crée des nids et des contrôles, modifie ses propres saisies,
+//                change l'état de n'importe quel nid
+//   admin        tout, y compris modifier les saisies des autres et gérer les comptes
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function connecte() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function moi() {
+      return request.auth.uid;
+    }
+    function profil() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function aUnProfil() {
+      return connecte() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function estLecteur() {
+      return aUnProfil() && profil().role in ['lecteur', 'participant', 'admin'];
+    }
+    function estParticipant() {
+      return aUnProfil() && profil().role in ['participant', 'admin'];
+    }
+    function estAdmin() {
+      return aUnProfil() && profil().role == 'admin';
+    }
+    function emailMoi() {
+      return request.auth.token.email.lower();
+    }
+    function champsModifies() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+    function estAuteur() {
+      return resource.data.createdBy == moi();
+    }
+    function creePar(uid) {
+      return request.resource.data.createdBy == uid;
+    }
+
+    // ---------------------------------------------------------------- comptes
+    match /invitations/{email} {
+      allow read: if estAdmin() || (connecte() && email == emailMoi());
+      allow create, update: if estAdmin()
+        && request.resource.data.role in ['lecteur', 'participant', 'admin'];
+      allow delete: if estAdmin() || (connecte() && email == emailMoi());
+    }
+
+    match /users/{uid} {
+      allow read: if estAdmin() || (connecte() && uid == moi());
+      // Création de son propre profil, uniquement avec le rôle prévu par l'invitation
+      allow create: if connecte() && uid == moi()
+        && exists(/databases/$(database)/documents/invitations/$(emailMoi()))
+        && request.resource.data.role == get(/databases/$(database)/documents/invitations/$(emailMoi())).data.role
+        && request.resource.data.email == emailMoi()
+        && request.resource.data.keys().hasOnly(['email', 'nom', 'role', 'personne', 'createdAt']);
+      allow update: if estAdmin()
+        || (connecte() && uid == moi() && champsModifies().hasOnly(['nom']));
+      allow delete: if estAdmin();
+    }
+
+    // ---------------------------------------------------------------- données
+    match /nids/{code} {
+      allow read: if estLecteur();
+      allow create: if estParticipant() && creePar(moi())
+        && request.resource.data.code == code;
+      allow update: if estAdmin()
+        // l'auteur modifie librement sa fiche, sauf les champs d'identité
+        || (estParticipant() && estAuteur()
+            && !champsModifies().hasAny(['code', 'createdBy', 'saisiPar', 'auteurImport', 'createdAt']))
+        // tout participant peut changer l'état du nid (et rien d'autre)
+        || (estParticipant()
+            && champsModifies().hasOnly(['etat', 'etatDate', 'etatCommentaire', 'updatedAt', 'updatedBy']));
+      allow delete: if estAdmin();
+    }
+
+    // Coordonnées séparées de la fiche : jamais transmises aux lecteurs
+    match /coords/{code} {
+      allow read: if estParticipant();
+      allow create: if estParticipant() && creePar(moi());
+      // déplacer un nid : seulement son auteur ou un admin
+      allow update: if estAdmin()
+        || (estParticipant() && estAuteur() && !champsModifies().hasAny(['createdBy']));
+      allow delete: if estAdmin();
+    }
+
+    match /observations/{id} {
+      allow read: if estLecteur();
+      allow create: if estParticipant() && creePar(moi());
+      allow update: if estAdmin()
+        || (estParticipant() && estAuteur()
+            && !champsModifies().hasAny(['createdBy', 'saisiPar', 'auteurImport', 'createdAt']));
+      allow delete: if estAdmin() || (estParticipant() && estAuteur());
+    }
+
+    // Historique des états : on ajoute, on ne réécrit pas
+    match /etats/{id} {
+      allow read: if estLecteur();
+      allow create: if estParticipant() && creePar(moi());
+      allow update, delete: if estAdmin();
+    }
+
+    match /config/{doc} {
+      allow read: if estLecteur();
+      allow write: if estAdmin();
+    }
+  }
+}

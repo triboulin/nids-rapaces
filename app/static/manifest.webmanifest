@@ -1,0 +1,17 @@
+{
+	"name": "Suivi des nids — Groupe rapaces 71",
+	"short_name": "Nids 71",
+	"description": "Suivi des nids de rapaces du groupe de Saône-et-Loire",
+	"start_url": "/",
+	"scope": "/",
+	"display": "standalone",
+	"orientation": "portrait",
+	"background_color": "#f5f3ee",
+	"theme_color": "#2f4f3a",
+	"lang": "fr",
+	"icons": [
+		{ "src": "/icone-192.png", "sizes": "192x192", "type": "image/png" },
+		{ "src": "/icone-512.png", "sizes": "512x512", "type": "image/png" },
+		{ "src": "/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+	]
+}

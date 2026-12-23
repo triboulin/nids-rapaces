@@ -1,0 +1,173 @@
+// Tests des règles d'accès Firestore (firestore.rules), contre l'émulateur.
+// Lancement : npm run test:regles   (nécessite Java pour l'émulateur Firestore)
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { initializeApp, deleteApp } from 'firebase/app';
+import {
+	connectFirestoreEmulator,
+	deleteDoc,
+	doc,
+	getDoc,
+	getDocs,
+	collection,
+	initializeFirestore,
+	setDoc,
+	updateDoc
+} from 'firebase/firestore';
+
+const PROJET = 'demo-nids';
+const HOTE = '127.0.0.1';
+const PORT = 8080;
+const apps = [];
+
+/** Client Firestore authentifié avec un jeton factice (accepté par l'émulateur) */
+function client(uid, email, verifie = true) {
+	const app = initializeApp({ projectId: PROJET, apiKey: 'demo' }, `app-${uid ?? 'anonyme'}-${apps.length}`);
+	apps.push(app);
+	const db = initializeFirestore(app, {});
+	connectFirestoreEmulator(db, HOTE, PORT, uid ? { mockUserToken: { sub: uid, user_id: uid, email, email_verified: verifie } } : {});
+	return db;
+}
+
+/** Écriture directe en contournant les règles (jeton « owner » de l'émulateur) */
+async function amorcer(chemin, data) {
+	const url = `http://${HOTE}:${PORT}/v1/projects/${PROJET}/databases/(default)/documents/${chemin}`;
+	const fields = Object.fromEntries(
+		Object.entries(data).map(([k, v]) => [
+			k,
+			v === null ? { nullValue: null } : typeof v === 'number' ? { doubleValue: v } : typeof v === 'boolean' ? { booleanValue: v } : { stringValue: String(v) }
+		])
+	);
+	const r = await fetch(url, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
+	if (!r.ok) throw new Error(await r.text());
+}
+
+const refuse = (p) => expect(p).rejects.toMatchObject({ code: 'permission-denied' });
+
+let admin, alice, bob, lecteur, inconnu, nonVerifie;
+
+beforeAll(async () => {
+	await fetch(`http://${HOTE}:${PORT}/emulator/v1/projects/${PROJET}/databases/(default)/documents`, { method: 'DELETE' });
+	await amorcer('users/admin', { email: 'admin@x.fr', nom: 'Admin', role: 'admin' });
+	await amorcer('users/alice', { email: 'alice@x.fr', nom: 'Alice', role: 'participant' });
+	await amorcer('users/bob', { email: 'bob@x.fr', nom: 'Bob', role: 'participant' });
+	await amorcer('users/lecteur', { email: 'lecteur@x.fr', nom: 'Lecteur', role: 'lecteur' });
+	await amorcer('nids/ALICE_bo_01', { code: 'ALICE_bo_01', createdBy: 'alice', etat: 'present', commune: 'AUXY' });
+	await amorcer('coords/ALICE_bo_01', { lat: 46.9, lon: 4.4, createdBy: 'alice' });
+	await amorcer('nids/IMPORT_bo_01', { code: 'IMPORT_bo_01', createdBy: null, etat: 'present', auteurImport: 'Alice A' });
+	await amorcer('observations/o1', { nidId: 'ALICE_bo_01', createdBy: 'alice', annee: 2026 });
+	await amorcer('invitations/nouveau@x.fr', { email: 'nouveau@x.fr', role: 'participant' });
+	await amorcer('config/app', { nonRevusAnnees: 2 });
+
+	admin = client('admin', 'admin@x.fr');
+	alice = client('alice', 'alice@x.fr');
+	bob = client('bob', 'bob@x.fr');
+	lecteur = client('lecteur', 'lecteur@x.fr');
+	inconnu = client('inconnu', 'inconnu@x.fr');
+	nonVerifie = client('alice', 'alice@x.fr', false);
+});
+
+afterAll(async () => {
+	await Promise.all(apps.map((a) => deleteApp(a)));
+});
+
+describe('lecture', () => {
+	it('un participant lit nids, positions, observations', async () => {
+		await getDocs(collection(bob, 'nids'));
+		await getDocs(collection(bob, 'coords'));
+		await getDocs(collection(bob, 'observations'));
+	});
+	it('un lecteur lit les nids et observations, pas les positions', async () => {
+		await getDocs(collection(lecteur, 'nids'));
+		await getDocs(collection(lecteur, 'observations'));
+		await refuse(getDocs(collection(lecteur, 'coords')));
+		await refuse(getDoc(doc(lecteur, 'coords', 'ALICE_bo_01')));
+	});
+	it('un compte sans profil ne lit rien', async () => {
+		await refuse(getDocs(collection(inconnu, 'nids')));
+	});
+	it('un e-mail non vérifié ne lit rien', async () => {
+		await refuse(getDocs(collection(nonVerifie, 'nids')));
+	});
+	it('on ne lit pas le profil des autres (sauf admin)', async () => {
+		await refuse(getDoc(doc(bob, 'users', 'alice')));
+		await getDoc(doc(bob, 'users', 'bob'));
+		await getDoc(doc(admin, 'users', 'alice'));
+	});
+});
+
+describe('nids', () => {
+	it('un participant crée un nid à son nom, pas au nom d’un autre', async () => {
+		await setDoc(doc(bob, 'nids', 'BOB_bo_01'), { code: 'BOB_bo_01', createdBy: 'bob', etat: 'present' });
+		await refuse(setDoc(doc(bob, 'nids', 'BOB_bo_02'), { code: 'BOB_bo_02', createdBy: 'alice', etat: 'present' }));
+	});
+	it('un lecteur ne crée rien', async () => {
+		await refuse(setDoc(doc(lecteur, 'nids', 'L_bo_01'), { code: 'L_bo_01', createdBy: 'lecteur' }));
+	});
+	it('un participant change l’état du nid d’un autre, rien d’autre', async () => {
+		await updateDoc(doc(bob, 'nids', 'ALICE_bo_01'), { etat: 'degrade', etatDate: '2026-04-01', updatedBy: 'bob' });
+		await refuse(updateDoc(doc(bob, 'nids', 'ALICE_bo_01'), { commune: 'SULLY' }));
+	});
+	it('l’auteur modifie sa fiche, mais pas son code ni son auteur', async () => {
+		await updateDoc(doc(alice, 'nids', 'ALICE_bo_01'), { commune: 'SULLY' });
+		await refuse(updateDoc(doc(alice, 'nids', 'ALICE_bo_01'), { createdBy: 'bob' }));
+	});
+	it('personne ne déplace le nid d’un autre ; l’auteur et l’admin oui', async () => {
+		await refuse(updateDoc(doc(bob, 'coords', 'ALICE_bo_01'), { lat: 47 }));
+		await updateDoc(doc(alice, 'coords', 'ALICE_bo_01'), { lat: 46.91 });
+		await updateDoc(doc(admin, 'coords', 'ALICE_bo_01'), { lat: 46.92 });
+	});
+	it('un nid importé (sans auteur) n’est modifiable que par un admin', async () => {
+		await refuse(updateDoc(doc(alice, 'nids', 'IMPORT_bo_01'), { commune: 'X' }));
+		await updateDoc(doc(admin, 'nids', 'IMPORT_bo_01'), { createdBy: 'alice' });
+		await updateDoc(doc(alice, 'nids', 'IMPORT_bo_01'), { commune: 'X' });
+	});
+	it('seul un admin supprime un nid', async () => {
+		await refuse(deleteDoc(doc(alice, 'nids', 'ALICE_bo_01')));
+	});
+});
+
+describe('observations', () => {
+	it('un participant ajoute une observation sur le nid d’un autre', async () => {
+		await setDoc(doc(bob, 'observations', 'o2'), { nidId: 'ALICE_bo_01', createdBy: 'bob', annee: 2026 });
+	});
+	it('il ne modifie pas celle d’un autre ; l’auteur et l’admin oui', async () => {
+		await refuse(updateDoc(doc(bob, 'observations', 'o1'), { remarque: 'x' }));
+		await updateDoc(doc(alice, 'observations', 'o1'), { remarque: 'corrigé' });
+		await updateDoc(doc(admin, 'observations', 'o1'), { remarque: 'corrigé par admin' });
+	});
+	it('les observateurs sont libres, mais pas le nom de qui a saisi', async () => {
+		await updateDoc(doc(alice, 'observations', 'o1'), { observateurs: ['Alice A', 'Un ami de passage'] });
+		await refuse(updateDoc(doc(alice, 'observations', 'o1'), { saisiPar: 'Quelqu’un d’autre' }));
+	});
+	it('l’auteur supprime la sienne, pas celle d’un autre', async () => {
+		await refuse(deleteDoc(doc(alice, 'observations', 'o2')));
+		await deleteDoc(doc(bob, 'observations', 'o2'));
+	});
+	it('l’historique des états ne se réécrit pas', async () => {
+		await setDoc(doc(bob, 'etats', 'e1'), { nidId: 'ALICE_bo_01', etat: 'degrade', createdBy: 'bob' });
+		await refuse(updateDoc(doc(bob, 'etats', 'e1'), { etat: 'present' }));
+	});
+});
+
+describe('comptes et invitations', () => {
+	it('un invité crée son profil avec le rôle de l’invitation, pas un autre', async () => {
+		const nouveau = client('nouveau', 'nouveau@x.fr');
+		await refuse(setDoc(doc(nouveau, 'users', 'nouveau'), { email: 'nouveau@x.fr', nom: 'N', role: 'admin', personne: null, createdAt: 'x' }));
+		await setDoc(doc(nouveau, 'users', 'nouveau'), { email: 'nouveau@x.fr', nom: 'N', role: 'participant', personne: null, createdAt: 'x' });
+		await deleteDoc(doc(nouveau, 'invitations', 'nouveau@x.fr'));
+	});
+	it('sans invitation, pas de profil', async () => {
+		await refuse(setDoc(doc(inconnu, 'users', 'inconnu'), { email: 'inconnu@x.fr', nom: 'I', role: 'lecteur', personne: null, createdAt: 'x' }));
+	});
+	it('un participant ne change pas son propre rôle', async () => {
+		await refuse(updateDoc(doc(bob, 'users', 'bob'), { role: 'admin' }));
+		await updateDoc(doc(bob, 'users', 'bob'), { nom: 'Bob B' });
+	});
+	it('seul un admin invite et modifie les paramètres', async () => {
+		await refuse(setDoc(doc(bob, 'invitations', 'z@x.fr'), { email: 'z@x.fr', role: 'admin' }));
+		await setDoc(doc(admin, 'invitations', 'z@x.fr'), { email: 'z@x.fr', role: 'lecteur' });
+		await refuse(setDoc(doc(bob, 'config', 'app'), { nonRevusAnnees: 5 }, { merge: true }));
+		await setDoc(doc(admin, 'config', 'app'), { nonRevusAnnees: 3 }, { merge: true });
+	});
+});
+

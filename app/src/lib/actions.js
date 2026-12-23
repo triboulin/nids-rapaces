@@ -1,0 +1,130 @@
+// Toutes les écritures. Elles ne sont jamais attendues par l'interface : en mode hors ligne,
+// la promesse ne se résout qu'au retour du réseau, alors que la donnée est déjà visible localement.
+import { collection, doc, writeBatch, deleteField } from 'firebase/firestore';
+import { db, auth } from './firebase.js';
+import { attente } from './attente.svelte.js';
+import { donnees } from './donnees.svelte.js';
+import { aujourdhui } from './regles.js';
+
+const maintenant = () => new Date().toISOString();
+const uid = () => auth.currentUser?.uid ?? null;
+
+function nettoyer(obj) {
+	const r = {};
+	for (const [k, v] of Object.entries(obj)) {
+		if (k.startsWith('_') || k === 'id') continue;
+		r[k] = v === undefined ? null : v;
+	}
+	return r;
+}
+
+function entreeEtat(code, etat, commentaire, date) {
+	return {
+		nidId: code,
+		etat,
+		date: date || aujourdhui(),
+		commentaire: commentaire || null,
+		par: donnees.monNom,
+		createdBy: uid(),
+		createdAt: maintenant()
+	};
+}
+
+/** Création d'un nid (fiche + coordonnées + état initial) */
+export function creerNid(fiche, position) {
+	const b = writeBatch(db);
+	const code = fiche.code;
+	b.set(doc(db, 'nids', code), {
+		...nettoyer(fiche),
+		aCoordonnees: Boolean(position),
+		etatDate: aujourdhui(),
+		createdBy: uid(),
+		saisiPar: donnees.monNom,
+		auteurImport: null,
+		createdAt: maintenant(),
+		updatedAt: maintenant(),
+		updatedBy: uid()
+	});
+	if (position) {
+		b.set(doc(db, 'coords', code), { ...position, createdBy: uid(), updatedAt: maintenant() });
+	}
+	b.set(doc(collection(db, 'etats')), entreeEtat(code, fiche.etat, 'Création du nid'));
+	return attente.suivre(b.commit(), `Nouveau nid ${code}`);
+}
+
+/** Modification de la fiche (et éventuellement de la position) par son auteur ou un admin */
+export function modifierNid(code, fiche, position, positionExistante) {
+	const b = writeBatch(db);
+	const { code: _c, createdBy, saisiPar, auteurImport, createdAt, etat, etatDate, etatCommentaire, updatedAt, updatedBy, ...reste } =
+		nettoyer(fiche);
+	b.update(doc(db, 'nids', code), {
+		...reste,
+		aCoordonnees: Boolean(position) || Boolean(positionExistante),
+		updatedAt: maintenant(),
+		updatedBy: uid()
+	});
+	if (position) {
+		if (positionExistante) {
+			b.update(doc(db, 'coords', code), { ...position, updatedAt: maintenant() });
+		} else {
+			b.set(doc(db, 'coords', code), { ...position, createdBy: fiche.createdBy ?? uid(), updatedAt: maintenant() });
+		}
+	}
+	return attente.suivre(b.commit(), `Modification du nid ${code}`);
+}
+
+/** Changement d'état : ouvert à tous les participants, historisé */
+export function changerEtat(code, etat, commentaire, date) {
+	const b = writeBatch(db);
+	b.update(doc(db, 'nids', code), {
+		etat,
+		etatDate: date || aujourdhui(),
+		etatCommentaire: commentaire || null,
+		updatedAt: maintenant(),
+		updatedBy: uid()
+	});
+	b.set(doc(collection(db, 'etats')), entreeEtat(code, etat, commentaire, date));
+	return attente.suivre(b.commit(), `État du nid ${code}`);
+}
+
+/** Ajout d'un contrôle, avec changement d'état du nid en option */
+export function ajouterControle(obs, nouvelEtat) {
+	const b = writeBatch(db);
+	const ref = doc(collection(db, 'observations'));
+	b.set(ref, {
+		...nettoyer(obs),
+		createdBy: uid(),
+		saisiPar: donnees.monNom,
+		auteurImport: null,
+		createdAt: maintenant(),
+		updatedAt: maintenant(),
+		updatedBy: uid()
+	});
+	if (nouvelEtat) {
+		b.update(doc(db, 'nids', obs.nidId), {
+			etat: nouvelEtat.etat,
+			etatDate: obs.date,
+			etatCommentaire: nouvelEtat.commentaire || null,
+			updatedAt: maintenant(),
+			updatedBy: uid()
+		});
+		b.set(doc(collection(db, 'etats')), entreeEtat(obs.nidId, nouvelEtat.etat, nouvelEtat.commentaire, obs.date));
+	}
+	attente.suivre(b.commit(), `Contrôle du nid ${obs.nidId}`);
+	return ref.id;
+}
+
+export function modifierControle(id, obs) {
+	const b = writeBatch(db);
+	const { createdBy, saisiPar, auteurImport, createdAt, updatedAt, updatedBy, ...reste } = nettoyer(obs);
+	b.update(doc(db, 'observations', id), { ...reste, updatedAt: maintenant(), updatedBy: uid() });
+	return attente.suivre(b.commit(), `Modification d'un contrôle du nid ${obs.nidId}`);
+}
+
+export function supprimerControle(id, nidId) {
+	const b = writeBatch(db);
+	b.delete(doc(db, 'observations', id));
+	return attente.suivre(b.commit(), `Suppression d'un contrôle du nid ${nidId}`);
+}
+
+export { deleteField };
