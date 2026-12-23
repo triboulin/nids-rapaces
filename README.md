@@ -72,6 +72,21 @@ Les données importées n'appartiennent à personne : seuls les admins peuvent l
 son compte, l'admin choisit son « nom dans le fichier importé » puis clique sur **Lui rattacher les données
 importées** : elle devient propriétaire de ses nids et observations.
 
+## Déploiement automatique (GitHub Actions)
+
+Pousser un tag commençant par `v` lance les tests puis le déploiement (hébergement + règles Firestore) :
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+Le workflow (`.github/workflows/deployer.yml`) peut aussi être lancé à la main depuis l'onglet Actions.
+Réglages du dépôt (Settings > Secrets and variables > Actions) :
+
+- variables `VITE_FIREBASE_*` : la configuration web, comme dans `app/.env` ;
+- secret `FIREBASE_SERVICE_ACCOUNT` : clé JSON d'un compte de service du projet
+  (console Google Cloud > IAM > Comptes de service, rôle « Administrateur Firebase »).
+
 ## Développement
 
 ```bash

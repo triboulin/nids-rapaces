@@ -1,0 +1,71 @@
+# Déploiement sur Firebase (hébergement + règles Firestore) à chaque tag poussé, ex. :
+#   git tag v1.2.0 && git push origin v1.2.0
+#
+# À configurer une fois dans GitHub (Settings > Secrets and variables > Actions) :
+#   - secret   FIREBASE_SERVICE_ACCOUNT : clé JSON d'un compte de service du projet Firebase
+#   - variables VITE_FIREBASE_* : configuration web Firebase (publique, comme dans app/.env)
+name: Déployer sur Firebase
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: deploiement
+  cancel-in-progress: false
+
+jobs:
+  deployer:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    env:
+      VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+      VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+      VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+      VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
+      VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+      VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+      VITE_EMULATEURS: '0'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      # Java est requis par l'émulateur Firestore (tests des règles d'accès)
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - run: npm ci
+
+      - name: Tests des règles métier
+        run: npm test
+
+      - name: Tests des règles d'accès Firestore
+        run: npm run test:regles
+
+      - name: Vérifier la configuration
+        run: |
+          test -n "$VITE_FIREBASE_API_KEY" && test -n "$VITE_FIREBASE_PROJECT_ID" \
+            || { echo "::error::Variables VITE_FIREBASE_* manquantes dans les réglages du dépôt"; exit 1; }
+
+      - name: Construire
+        run: npm run build
+
+      - name: Déployer
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          test -n "$FIREBASE_SERVICE_ACCOUNT" || { echo "::error::Secret FIREBASE_SERVICE_ACCOUNT manquant"; exit 1; }
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/compte-service.json"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          npx firebase deploy --only hosting,firestore --project "$VITE_FIREBASE_PROJECT_ID" --non-interactive \
+            -m "${GITHUB_REF_NAME} (${GITHUB_SHA::7})"
