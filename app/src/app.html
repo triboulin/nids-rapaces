@@ -11,6 +11,17 @@
 		<link rel="icon" href="/icone.svg" type="image/svg+xml" />
 		<link rel="apple-touch-icon" href="/icone-180.png" />
 		<title>Suivi des nids — Groupe rapaces</title>
+		<script>
+			// Réglages enregistrés sous l'ancien préfixe : repris sous le nouveau avant le démarrage de l'appli
+			try {
+				for (const k of Object.keys(localStorage)) {
+					if (!k.startsWith('nids71.')) continue;
+					const n = 'nids.' + k.slice(7);
+					if (localStorage.getItem(n) === null) localStorage.setItem(n, localStorage.getItem(k));
+					localStorage.removeItem(k);
+				}
+			} catch {}
+		</script>
 		%sveltekit.head%
 	</head>
 	<body>

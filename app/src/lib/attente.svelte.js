@@ -8,7 +8,7 @@ import { waitForPendingWrites } from 'firebase/firestore';
 import { db } from './firebase.js';
 import { notifications } from './notifications.svelte.js';
 
-const CLE = 'nids71.attente';
+const CLE = 'nids.attente';
 
 function lire() {
 	try {

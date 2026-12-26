@@ -26,7 +26,7 @@
 	let limite = $state(60);
 
 	// Carte des nids filtrés (participants seulement : les lecteurs n'ont pas les positions)
-	let afficherCarte = $state(localStorage.getItem('nids71.listeCarte') !== '0');
+	let afficherCarte = $state(localStorage.getItem('nids.listeCarte') !== '0');
 	const points = $derived(
 		donnees.estParticipant && afficherCarte
 			? pointsAnnee({
@@ -53,7 +53,7 @@
 
 	function basculerCarte() {
 		afficherCarte = !afficherCarte;
-		localStorage.setItem('nids71.listeCarte', afficherCarte ? '1' : '0');
+		localStorage.setItem('nids.listeCarte', afficherCarte ? '1' : '0');
 	}
 
 	$effect(() => {

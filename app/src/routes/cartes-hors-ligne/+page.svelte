@@ -17,7 +17,7 @@
 	let progres = $state(null);
 	let controleur = null;
 
-	const vue = JSON.parse(localStorage.getItem('nids71.vue') || 'null');
+	const vue = JSON.parse(localStorage.getItem('nids.vue') || 'null');
 	const communes = $derived(valeursDistinctes(donnees.nids, 'commune'));
 
 	const nidsZone = $derived(

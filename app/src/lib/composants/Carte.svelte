@@ -29,8 +29,8 @@
 	let positionCalque;
 	let dejaAjustee = false;
 
-	const CLE_VUE = 'nids71.vue';
-	const CLE_FOND = 'nids71.fond';
+	const CLE_VUE = 'nids.vue';
+	const CLE_FOND = 'nids.fond';
 
 	onMount(() => {
 		const fonds = {};
