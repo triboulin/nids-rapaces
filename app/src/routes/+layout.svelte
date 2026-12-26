@@ -130,7 +130,9 @@
 	<main class={{ 'plein': pleineCarte }}>
 		{@render children()}
 		{#if !pleineCarte}
-			<footer class="pied">Louis Triboulin · {__VERSION_APPLI__}</footer>
+			<footer class="pied">
+				Louis Triboulin · <a href="https://github.com/triboulin/nids-rapaces" target="_blank" rel="noopener">{__VERSION_APPLI__}</a>
+			</footer>
 		{/if}
 	</main>
 
@@ -213,6 +215,9 @@
 		text-align: center;
 		font-size: 0.8rem;
 		color: var(--gris);
+	}
+	.pied a {
+		color: inherit;
 	}
 	.maj {
 		position: fixed;
