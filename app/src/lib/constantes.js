@@ -102,4 +102,4 @@ export const CONFIG_DEFAUT = {
 };
 
 /** Serveur BugPin qui reçoit les retours des testeurs (dépôt privé triboulin/bugpin) */
-export const ADRESSE_RETOURS = 'https://retours.demo.triboulin.fr';
+export const ADRESSE_RETOURS = 'https://bugpin.k3s.triboulin.fr';
