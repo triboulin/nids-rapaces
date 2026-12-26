@@ -69,6 +69,8 @@ export function bilanSaison(nid, controles, annee, config) {
 		annee,
 		categorie,
 		occupe: categorie !== 'autre',
+		// nid explicitement noté vide (sinon, contrôlé mais sans indice d'occupation)
+		vide: categorie === 'autre' && annuels.some((o) => o.nonOccupe),
 		indiceMax,
 		poussins,
 		jeunes,

@@ -6,7 +6,7 @@
 	import { saison } from '#lib/saison.svelte.js';
 	import { filtrerNids, lireFiltres, versRecherche } from '#lib/filtres.js';
 	import { bilanSaison, formatDate } from '#lib/regles.js';
-	import { libelleEspece, libelleLieu, pointsAnnee, texteJeunes, textePoussins } from '#lib/affichage.js';
+	import { libelleBilan, libelleEspece, libelleLieu, pointsAnnee, texteJeunes, textePoussins } from '#lib/affichage.js';
 	import FiltresNids from '#lib/composants/FiltresNids.svelte';
 	import Carte from '#lib/composants/Carte.svelte';
 	import { maPosition } from '#lib/position.svelte.js';
@@ -45,7 +45,7 @@
 	function tag(nid, annee) {
 		const b = bilanSaison(nid, donnees.controlesParNid.get(nid.code) || [], annee, donnees.config);
 		if (!b) return null;
-		let texte = CATEGORIES[b.categorie].bilan;
+		let texte = libelleBilan(b.categorie, b.vide);
 		if (b.jeunes?.n > 0) texte = texteJeunes(b.jeunes.n, b.jeunes.precision);
 		else if (b.poussins?.n > 0) texte = textePoussins(b.poussins.n, b.poussins.precision);
 		return { texte: `${texte} ${annee}`, couleur: CATEGORIES[b.categorie].couleur };

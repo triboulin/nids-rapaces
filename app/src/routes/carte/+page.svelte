@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { donnees } from '#lib/donnees.svelte.js';
-	import { CATEGORIES } from '#lib/constantes.js';
+	import { CATEGORIES_CARTE } from '#lib/constantes.js';
 	import { filtrerNids, lireFiltres, versRecherche } from '#lib/filtres.js';
 	import { pointsAnnee } from '#lib/affichage.js';
 	import { saison } from '#lib/saison.svelte.js';
@@ -35,7 +35,7 @@
 		goto(`/carte${versRecherche(filtres)}`, { shallow: true, replace: true });
 	});
 	// Légende repliable (taper dessus) pour libérer la carte ; choix gardé sur l'appareil
-	const COURT = { jeunes: 'Jeunes', couple: 'Occupé', autre: 'Autres' };
+	const COURT = { jeunes: 'Jeunes', couple: 'Occupé', autre: 'Non occupé', non_controle: 'Non contrôlé' };
 	let legende = $state(localStorage.getItem('nids.legende') !== '0');
 	function basculerLegende() {
 		legende = !legende;
@@ -61,7 +61,7 @@
 				{panneau ? 'Fermer' : 'Filtres'} · {points.length} nids
 			</button>
 			<button class="legende" onclick={basculerLegende} aria-expanded={legende} title="Afficher ou masquer la légende">
-				{#each Object.entries(CATEGORIES) as [k, c] (k)}
+				{#each Object.entries(CATEGORIES_CARTE) as [k, c] (k)}
 					<span><span class="point" style:background={c.couleur}></span>{#if legende}{' '}{COURT[k]}{/if}</span>
 				{/each}
 			</button>
@@ -110,7 +110,8 @@
 		font-size: 0.75rem;
 		color: var(--texte);
 		display: flex;
-		gap: 0.5rem;
+		flex-wrap: wrap;
+		gap: 0.2rem 0.5rem;
 		min-height: 0;
 		font-weight: normal;
 	}

@@ -15,7 +15,7 @@
 		trierParDate
 	} from '#lib/regles.js';
 	import { versLambert93 } from '#lib/geo.js';
-	import { libelleEspece, texteJeunes, textePoussins } from '#lib/affichage.js';
+	import { libelleBilan, libelleEspece, texteJeunes, textePoussins } from '#lib/affichage.js';
 	import Carte from '#lib/composants/Carte.svelte';
 
 	const code = $derived(page.params.code);
@@ -130,7 +130,7 @@
 					<div class="element">
 						<div class="titre">
 							{b.annee}
-							<span class="pastille tag" style:background={CATEGORIES[b.categorie].couleur}>{CATEGORIES[b.categorie].bilan}</span>
+							<span class="pastille tag" style:background={CATEGORIES[b.categorie].couleur}>{libelleBilan(b.categorie, b.vide)}</span>
 						</div>
 						<div class="sous">
 							{[
@@ -156,7 +156,7 @@
 					{#each bilans as b (b.annee)}
 						<tr>
 							<td>{b.annee}</td>
-							<td><span class="point" style:background={CATEGORIES[b.categorie].couleur}></span> {CATEGORIES[b.categorie].bilan}</td>
+							<td><span class="point" style:background={CATEGORIES[b.categorie].couleur}></span> {libelleBilan(b.categorie, b.vide)}</td>
 							<td>{b.espece || '—'}</td>
 							<td>{b.indiceMax ?? '—'}</td>
 							<td>{b.poussins ? formatEffectif(b.poussins.n, b.poussins.precision) : '—'}</td>

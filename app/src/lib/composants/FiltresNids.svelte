@@ -84,7 +84,7 @@
 				<option value="occupe">Occupé (avec ou sans jeunes)</option>
 				<option value="jeunes">Jeunes repérés</option>
 				<option value="couple">Occupé, sans jeunes repérés</option>
-				<option value="autre">Contrôlé, rien repéré</option>
+				<option value="autre">Contrôlé, non occupé</option>
 			</select>
 		</div>
 		<div>

@@ -12,6 +12,7 @@ import {
 	proposerCode,
 	suiviSaisons
 } from '../src/lib/regles.js';
+import { pointsAnnee } from '../src/lib/affichage.js';
 import { filtrerNids } from '../src/lib/filtres.js';
 import { CONFIG_DEFAUT } from '../src/lib/constantes.js';
 
@@ -114,6 +115,28 @@ describe('espèce : portée par les observations, pas par le nid', () => {
 		expect(bilanSaison(nid, [obs({ indiceRepro: 15 })], 2025, config).espece).toBeNull();
 		expect(bilanSaison(nid, ctrl, 2025, config).espece).toBeNull();
 		expect(bilanSaison(nid, ctrl, 2024, config).espece).toBe('Buse variable');
+	});
+});
+
+describe('points de la carte', () => {
+	it('distingue occupé, contrôlé non occupé et non contrôlé', () => {
+		const nids = ['A', 'B', 'C', 'D'].map((code) => ({ code, etat: 'present' }));
+		const points = pointsAnnee({
+			nids,
+			coords: new Map(nids.map((n) => [n.code, { lat: 46, lon: 4 }])),
+			controlesParNid: new Map([
+				['A', [obs({ nidId: 'A', indiceRepro: 15 })]],
+				['B', [obs({ nidId: 'B', nonOccupe: true })]],
+				['C', [obs({ nidId: 'C', indiceRepro: 1 })]]
+			]),
+			config,
+			annee: 2025
+		});
+		const p = Object.fromEntries(points.map((x) => [x.code, x]));
+		expect([p.A.categorie, p.B.categorie, p.C.categorie, p.D.categorie]).toEqual(['couple', 'autre', 'autre', 'non_controle']);
+		expect(p.B.sousTitre).toContain('non occupé');
+		expect(p.C.sousTitre).toContain('sans indice');
+		expect(p.D.couleur).not.toBe(p.B.couleur);
 	});
 });
 

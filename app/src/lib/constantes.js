@@ -76,7 +76,12 @@ export const CATEGORIES = {
 	// libelle : légende des cartes ; bilan : résultat d'un contrôle ou d'une saison pour un nid
 	jeunes: { libelle: 'Jeunes repérés', bilan: 'Jeunes repérés', couleur: '#2b8a3e' },
 	couple: { libelle: 'Nid occupé', bilan: 'Nid occupé', couleur: '#e8590c' },
-	autre: { libelle: 'Autres nids', bilan: 'Contrôlé', couleur: '#868e96' }
+	autre: { libelle: 'Contrôlé, non occupé', bilan: 'Contrôlé, non occupé', couleur: '#7048e8' }
+};
+// Sur les cartes, s'ajoutent les nids sans contrôle dans la saison
+export const CATEGORIES_CARTE = {
+	...CATEGORIES,
+	non_controle: { libelle: 'Non contrôlé', couleur: '#868e96' }
 };
 
 // Valeurs par défaut si config/app n'existe pas encore

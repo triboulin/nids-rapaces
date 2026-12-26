@@ -3,6 +3,7 @@ import { collection, doc, getDocs, writeBatch } from 'firebase/firestore';
 import { db } from './firebase.js';
 import { usage } from './usage.js';
 import { donnees } from './donnees.svelte.js';
+import { libelleBilan } from './affichage.js';
 import { versLambert93 } from './geo.js';
 import {
 	CATEGORIES,
@@ -123,7 +124,7 @@ export async function exporterExcel() {
 			'Précision poussins': PRECISIONS_EFFECTIF[o.nbPoussinsPrecision] ?? null,
 			'Nb jeunes à l’envol': o.nbJeunesEnvol,
 			'Précision jeunes': PRECISIONS_EFFECTIF[o.nbJeunesEnvolPrecision] ?? null,
-			Catégorie: CATEGORIES[categorieControle(o, config)].bilan,
+			Catégorie: libelleBilan(categorieControle(o, config), o.nonOccupe),
 			Remarque: o.remarque
 		};
 	});
@@ -140,7 +141,7 @@ export async function exporterExcel() {
 				Année: a,
 				Commune: n.commune,
 				Espèce: b.espece,
-				Bilan: CATEGORIES[b.categorie].bilan,
+				Bilan: libelleBilan(b.categorie, b.vide),
 				Occupé: b.occupe ? 'Oui' : 'Non',
 				'Indice max': b.indiceMax,
 				'Poussins (max)': b.poussins?.n ?? null,
@@ -169,7 +170,7 @@ export async function exporterExcel() {
 			? CATEGORIES.jeunes.libelle
 			: config.codesCouple.includes(Number(k))
 				? CATEGORIES.couple.libelle
-				: CATEGORIES.autre.libelle
+				: 'Pas un indice d’occupation'
 	}));
 
 	const wb = XLSX.utils.book_new();

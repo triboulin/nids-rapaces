@@ -4,8 +4,9 @@
 	import { donnees } from '#lib/donnees.svelte.js';
 	import { modifierControle, supprimerControle } from '#lib/actions.js';
 	import { notifications } from '#lib/notifications.svelte.js';
-	import { CATEGORIES, INDICES } from '#lib/constantes.js';
+	import { INDICES } from '#lib/constantes.js';
 	import { categorieControle, formatDate, formatEffectif } from '#lib/regles.js';
+	import { libelleBilan } from '#lib/affichage.js';
 	import FormObservation from '#lib/composants/FormObservation.svelte';
 
 	const id = $derived(page.params.id);
@@ -47,7 +48,7 @@
 			{#if obs.nonOccupe}<dt>Nid occupé</dt><dd>Non, nid vide</dd>{/if}
 			<dt>Poussins</dt><dd>{formatEffectif(obs.nbPoussins, obs.nbPoussinsPrecision)}</dd>
 			<dt>Jeunes à l’envol</dt><dd>{formatEffectif(obs.nbJeunesEnvol, obs.nbJeunesEnvolPrecision)}</dd>
-			<dt>Bilan</dt><dd>{CATEGORIES[categorieControle(obs, donnees.config)].bilan}</dd>
+			<dt>Bilan</dt><dd>{libelleBilan(categorieControle(obs, donnees.config), obs.nonOccupe)}</dd>
 			<dt>Remarques</dt><dd>{obs.remarque || '—'}</dd>
 			<dt>Saisie</dt><dd>{obs.auteurImport ? `importée (${obs.auteurImport})` : formatDate(obs.createdAt)}</dd>
 		</dl>

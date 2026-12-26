@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { donnees } from '#lib/donnees.svelte.js';
 	import { attente } from '#lib/attente.svelte.js';
-	import { CATEGORIES, ETATS } from '#lib/constantes.js';
+	import { CATEGORIES_CARTE, ETATS } from '#lib/constantes.js';
 	import {
 		anneesSuivies,
 		bilanSaison,
@@ -106,8 +106,8 @@
 	{#if donnees.estParticipant}
 		<h2>Carte de la saison {annee}</h2>
 		<div class="legende">
-			{#each Object.entries(CATEGORIES) as [k, c] (k)}
-				<span><span class="point" style:background={c.couleur} style:opacity={k === 'autre' ? 0.6 : 1}></span> {c.libelle}</span>
+			{#each Object.entries(CATEGORIES_CARTE) as [k, c] (k)}
+				<span><span class="point" style:background={c.couleur} style:opacity={k === 'non_controle' ? 0.6 : 1}></span> {c.libelle}</span>
 			{/each}
 		</div>
 		<Carte {points} hauteur="340px" onselect={(code) => goto(`/nids/${encodeURIComponent(code)}`)} />

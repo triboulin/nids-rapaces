@@ -1,4 +1,4 @@
-import { CATEGORIES, CERTITUDES } from './constantes.js';
+import { CATEGORIES, CATEGORIES_CARTE, CERTITUDES } from './constantes.js';
 import { bilanSaison, derniereEspece, estActif, formatEffectif } from './regles.js';
 
 /** Dernière espèce vue sur le nid, toujours avec sa date ou sa provenance : « Buse variable (2025) » */
@@ -8,13 +8,18 @@ export function libelleEspece(nid, controles = []) {
 	return `${d.espece} (${d.origine ? `fichier d’origine${d.supposee ? ', supposée' : ''}` : d.annee})`;
 }
 
+/** Résultat d'un contrôle ou d'une saison ; distingue le nid noté vide de celui où rien n'a été relevé */
+export function libelleBilan(categorie, vide) {
+	return categorie === 'autre' && !vide ? 'Contrôlé, sans indice d’occupation' : CATEGORIES[categorie].bilan;
+}
+
 export function libelleLieu(nid) {
 	return [nid.commune, nid.lieuDit, nid.boisement].filter(Boolean).join(' · ');
 }
 
 /**
  * Points de carte colorés selon le bilan de l'année :
- * jeunes repérés, nid occupé, ou nid sans indice (plus discret).
+ * jeunes repérés, nid occupé, contrôlé mais non occupé, ou non contrôlé (plus discret).
  */
 export function pointsAnnee({ nids, coords, controlesParNid, config, annee, inactifs = false }) {
 	const res = [];
@@ -24,25 +29,25 @@ export function pointsAnnee({ nids, coords, controlesParNid, config, annee, inac
 		if (!c) continue;
 		const ctrl = controlesParNid.get(n.code) || [];
 		const b = bilanSaison(n, ctrl, annee, config);
-		const cat = b?.categorie ?? 'autre';
-		const discret = cat === 'autre';
+		const cat = b?.categorie ?? 'non_controle';
+		const discret = cat === 'non_controle';
 		res.push({
 			code: n.code,
 			lat: c.lat,
 			lon: c.lon,
 			categorie: cat,
-			couleur: CATEGORIES[cat].couleur,
+			couleur: CATEGORIES_CARTE[cat].couleur,
 			rayon: discret ? 5 : 8,
 			opacite: discret ? 0.55 : 0.95,
 			attente: n._attente || c._attente,
 			titre: n.code,
 			sousTitre: b
-				? [CATEGORIES[cat].bilan + ` en ${annee}`, b.espece].filter(Boolean).join(' · ')
+				? [`${libelleBilan(cat, b.vide)} en ${annee}`, b.espece].filter(Boolean).join(' · ')
 				: `Pas de contrôle en ${annee} · dernière espèce : ${libelleEspece(n, ctrl)}`
 		});
 	}
 	// les nids importants sont dessinés au-dessus
-	const ordre = { autre: 0, couple: 1, jeunes: 2 };
+	const ordre = { non_controle: 0, autre: 1, couple: 2, jeunes: 3 };
 	return res.sort((a, b) => ordre[a.categorie] - ordre[b.categorie]);
 }
 
