@@ -72,7 +72,7 @@
 	<h2 style="margin-top:0">Exporter</h2>
 	<p class="discret">
 		Classeur Excel complet : nids{donnees.estParticipant ? ' (avec coordonnées)' : ''}, observations, bilans par saison,
-		historique des états. Rappel : ces données ne doivent pas sortir du groupe.
+		historique des états. Rappel : ces données ne doivent pas sortir du groupe. Les administrateurs voient qui exporte et quand.
 	</p>
 	<button onclick={exporter} disabled={exportEnCours}>{exportEnCours ? 'Préparation…' : 'Télécharger le fichier Excel'}</button>
 </div>

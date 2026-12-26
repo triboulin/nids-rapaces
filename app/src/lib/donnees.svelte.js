@@ -5,6 +5,7 @@ import { auth, db, configuree } from './firebase.js';
 import { CONFIG_DEFAUT, NIVEAUX } from './constantes.js';
 import { parNid } from './regles.js';
 import { usage } from './usage.js';
+import { noterOuverture } from './journal.js';
 
 function avecMeta(d) {
 	return { ...d.data(), id: d.id, _attente: d.metadata.hasPendingWrites };
@@ -38,6 +39,7 @@ class Donnees {
 	);
 
 	#desabonnements = [];
+	#ouvertureNotee = false;
 	// Compte en cours d'activation (voir activerInvitation)
 	activation = false;
 
@@ -83,6 +85,11 @@ class Donnees {
 				const avant = this.profil?.role;
 				this.profil = s.exists() ? { ...s.data(), uid: u.uid } : null;
 				if (this.profil && this.profil.role !== avant) this.#suivreDonnees();
+				// profil confirmé par le serveur : les règles d'accès accepteront l'entrée du journal
+				if (this.profil && !this.#ouvertureNotee && !s.metadata.fromCache) {
+					this.#ouvertureNotee = true;
+					noterOuverture(this.profil);
+				}
 			},
 			(e) => {
 				console.error(e);
@@ -151,6 +158,7 @@ class Donnees {
 	}
 
 	#arreter() {
+		this.#ouvertureNotee = false;
 		clearTimeout(this.#relance);
 		this.#relance = null;
 		this.#essais = 0;

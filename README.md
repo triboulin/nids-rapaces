@@ -17,6 +17,7 @@ nids, observations datées, états historisés, carte IGN, synthèse de saison, 
 | `users/{uid}` | profil : nom, rôle, nom dans le fichier importé | soi-même, admins | création via invitation ; admin |
 | `invitations/{email}` | invitations en attente, avec le rôle prévu | admins | admins |
 | `usage/{jour}` | compteurs de consommation du jour (ouvertures, lectures, écritures, personnes), estimés par les appareils | admins | chacun ajoute les siens |
+| `journalConnexions/{id}`, `journalExports/{id}` | qui s'est connecté ou a exporté, quand, sur quel type d'appareil ; écrit par les appareils, effacé au bout d'un an | admins | chacun ajoute les siennes ; jamais modifiées |
 | `config/app` | espèces, personnes, essences, seuils, périodes sensibles | tous | admins |
 
 Rôles : **lecteur externe** (tout sauf les positions, pas de carte), **participant** (tout, saisit, modifie ses
@@ -92,6 +93,12 @@ Réglages du dépôt (Settings > Secrets and variables > Actions) :
 - variables `VITE_FIREBASE_*` : la configuration web, comme dans `app/.env` ;
 - secret `FIREBASE_SERVICE_ACCOUNT` : clé JSON d'un compte de service du projet
   (console Google Cloud > IAM > Comptes de service, rôle « Administrateur Firebase »).
+
+## Adresses
+
+L'appli est servie sur https://nids-rapaces.web.app. L'ancienne adresse (`rapaces71.web.app`) reçoit la même version, avec un
+bandeau de déménagement (`app/src/lib/adresse.js`). Les deux sites sont déclarés dans `app/firebase.json`.
+Une nouvelle adresse doit être ajoutée dans Authentication → Paramètres → Domaines autorisés, sinon la connexion Google échoue.
 
 ## Développement
 

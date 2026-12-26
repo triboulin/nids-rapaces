@@ -8,6 +8,7 @@
 	import { COLLECTIONS_SAUVEGARDE, lireSauvegarde, restaurer, sauvegarder } from '#lib/export.js';
 
 	import Consommation from '#lib/composants/Consommation.svelte';
+	import Journal from '#lib/composants/Journal.svelte';
 
 	let onglet = $state('comptes');
 	let utilisateurs = $state([]);
@@ -240,6 +241,7 @@
 		<button class={{ 'actif': onglet === 'parametres' }} onclick={() => (onglet = 'parametres')}>Paramètres</button>
 		<button class={{ 'actif': onglet === 'sauvegarde' }} onclick={() => (onglet = 'sauvegarde')}>Sauvegarde</button>
 		<button class={{ 'actif': onglet === 'consommation' }} onclick={() => (onglet = 'consommation')}>Usage</button>
+		<button class={{ 'actif': onglet === 'journal' }} onclick={() => (onglet = 'journal')}>Journal</button>
 	</div>
 
 	{#if onglet === 'comptes'}
@@ -331,6 +333,8 @@
 		</p>
 	{:else if onglet === 'consommation'}
 		<Consommation />
+	{:else if onglet === 'journal'}
+		<Journal {utilisateurs} />
 	{:else if onglet === 'parametres' && cfg}
 		<div class="bloc">
 			<label for="c-req">Qui voit la page « Requêtes »</label>

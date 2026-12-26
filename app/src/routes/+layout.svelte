@@ -11,6 +11,7 @@
 	import { configuree } from '#lib/firebase.js';
 	import Connexion from '#lib/composants/Connexion.svelte';
 	import Activation from '#lib/composants/Activation.svelte';
+	import Demenagement from '#lib/composants/Demenagement.svelte';
 	import { etatConnexion } from '#lib/session.svelte.js';
 
 	let { children } = $props();
@@ -100,10 +101,12 @@
 {:else if !donnees.pret}
 	<div class="ecran-attente">Chargement…</div>
 {:else if !donnees.utilisateur || !donnees.utilisateur.emailVerified}
+	<Demenagement />
 	<Connexion />
 {:else if donnees.profil === undefined}
 	<div class="ecran-attente">Chargement du profil…</div>
 {:else if donnees.profil === null}
+	<Demenagement />
 	<Activation />
 {:else}
 	<header class="haut">
@@ -131,6 +134,7 @@
 	{/if}
 
 	<main class={{ 'plein': pleineCarte }}>
+		{#if !pleineCarte}<Demenagement />{/if}
 		{@render children()}
 		{#if !pleineCarte}
 			<footer class="pied">

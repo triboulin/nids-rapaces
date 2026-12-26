@@ -2,6 +2,7 @@
 import { collection, doc, getDocs, writeBatch } from 'firebase/firestore';
 import { db } from './firebase.js';
 import { usage } from './usage.js';
+import { noterExport } from './journal.js';
 import { donnees } from './donnees.svelte.js';
 import { libelleBilan } from './affichage.js';
 import { versLambert93 } from './geo.js';
@@ -193,6 +194,7 @@ export async function exporterExcel() {
 		new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
 		`nids-rapaces_${horodatage()}.xlsx`
 	);
+	noterExport(donnees.profil, 'excel', `${lignesNids.length} nids, ${lignesControles.length} observations, ${estParticipant ? 'avec' : 'sans'} les positions`);
 	return { nids: lignesNids.length, controles: lignesControles.length };
 }
 
@@ -212,6 +214,7 @@ export async function exporterTableau(lignes, titre) {
 		new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
 		`requete-${titre}_${horodatage()}.xlsx`
 	);
+	noterExport(donnees.profil, 'requete', titre);
 }
 
 /** Sauvegarde complète lue directement sur le serveur (administrateurs) */
@@ -232,6 +235,7 @@ export async function sauvegarder() {
 		new Blob([JSON.stringify(dump, null, 1)], { type: 'application/json' }),
 		`sauvegarde-nids-rapaces_${horodatage()}.json`
 	);
+	noterExport(donnees.profil, 'sauvegarde', 'toute la base, avec les positions et les comptes');
 	return Object.fromEntries(Object.entries(collections).map(([k, v]) => [k, Object.keys(v).length]));
 }
 

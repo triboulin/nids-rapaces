@@ -127,6 +127,33 @@ service cloud.firestore {
       allow delete: if estAdmin();
     }
 
+    // Journal des connexions et des exports : chacun ajoute les siennes, à l'heure du serveur ; seuls les admins
+    // lisent. Personne ne modifie une entrée, et un admin ne peut effacer que celles de plus d'un an.
+    function entreeJournal(types) {
+      let e = request.resource.data;
+      return e.keys().hasOnly(['uid', 'nom', 'appareil', 'le', 'recu', 'type', 'detail'])
+        && e.uid == moi()
+        && e.recu == request.time
+        && e.type in types
+        && e.nom is string && e.nom.size() <= 200
+        && e.appareil is string && e.appareil.size() <= 20
+        && e.le is string && e.le.size() <= 30
+        && e.get('detail', '') is string && e.get('detail', '').size() <= 200;
+    }
+    function perimee() {
+      return resource.data.recu < request.time - duration.value(365, 'd');
+    }
+    match /journalConnexions/{id} {
+      allow read: if estAdmin();
+      allow create: if estLecteur() && entreeJournal(['connexion', 'ouverture']);
+      allow delete: if estAdmin() && perimee();
+    }
+    match /journalExports/{id} {
+      allow read: if estAdmin();
+      allow create: if estLecteur() && entreeJournal(['excel', 'requete', 'sauvegarde']);
+      allow delete: if estAdmin() && perimee();
+    }
+
     match /config/{doc} {
       allow read: if estLecteur();
       allow write: if estAdmin();

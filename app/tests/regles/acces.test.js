@@ -11,6 +11,7 @@ import {
 	increment,
 	collection,
 	initializeFirestore,
+	serverTimestamp,
 	setDoc,
 	updateDoc
 } from 'firebase/firestore';
@@ -209,5 +210,38 @@ describe('compteurs de consommation', () => {
 	});
 	it('seul un admin les lit', async () => {
 		await refuse(getDoc(ref(alice)));
+	});
+});
+
+describe('journal des connexions et des exports', () => {
+	const entree = (uid, type, plus = {}) => ({ uid, nom: uid, appareil: 'Android', le: new Date().toISOString(), recu: serverTimestamp(), type, ...plus });
+	it('chaque membre note ses connexions et ses exports, lecteurs compris', async () => {
+		await setDoc(doc(alice, 'journalConnexions', 'c1'), entree('alice', 'connexion'));
+		await setDoc(doc(lecteur, 'journalConnexions', 'c2'), entree('lecteur', 'ouverture'));
+		await setDoc(doc(lecteur, 'journalExports', 'e1'), entree('lecteur', 'excel', { detail: '194 nids' }));
+		expect((await getDocs(collection(admin, 'journalConnexions'))).size).toBe(2);
+		expect((await getDoc(doc(admin, 'journalExports', 'e1'))).data().detail).toBe('194 nids');
+	});
+	it('pas au nom d’un autre, pas antidaté, pas sans profil, pas de type inventé', async () => {
+		await refuse(setDoc(doc(alice, 'journalConnexions', 'x1'), entree('bob', 'connexion')));
+		await refuse(setDoc(doc(alice, 'journalConnexions', 'x2'), entree('alice', 'connexion', { recu: new Date(2020, 0, 1) })));
+		await refuse(setDoc(doc(inconnu, 'journalConnexions', 'x3'), entree('inconnu', 'connexion')));
+		await refuse(setDoc(doc(alice, 'journalExports', 'x4'), entree('alice', 'autre')));
+	});
+	it('seul un admin lit, et personne ne modifie ni n’efface une entrée récente', async () => {
+		await refuse(getDocs(collection(alice, 'journalConnexions')));
+		await refuse(getDocs(collection(lecteur, 'journalExports')));
+		await refuse(updateDoc(doc(alice, 'journalConnexions', 'c1'), { nom: 'x' }));
+		await refuse(updateDoc(doc(admin, 'journalConnexions', 'c1'), { nom: 'x' }));
+		await refuse(deleteDoc(doc(alice, 'journalConnexions', 'c1')));
+		await refuse(deleteDoc(doc(admin, 'journalConnexions', 'c1')));
+	});
+	it('un admin peut effacer une entrée de plus d’un an', async () => {
+		const url = `http://${HOTE}:${PORT}/v1/projects/${PROJET}/databases/(default)/documents/journalConnexions/vieux`;
+		const fields = { uid: { stringValue: 'alice' }, recu: { timestampValue: '2020-01-01T00:00:00Z' } };
+		const r = await fetch(url, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
+		expect(r.ok).toBe(true);
+		await refuse(deleteDoc(doc(alice, 'journalConnexions', 'vieux')));
+		await deleteDoc(doc(admin, 'journalConnexions', 'vieux'));
 	});
 });
