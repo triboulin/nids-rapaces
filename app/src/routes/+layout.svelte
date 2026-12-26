@@ -129,6 +129,9 @@
 
 	<main class={{ 'plein': pleineCarte }}>
 		{@render children()}
+		{#if !pleineCarte}
+			<footer class="pied">Louis Triboulin · {__VERSION_APPLI__}</footer>
+		{/if}
 	</main>
 
 	<nav class="bas">
@@ -204,6 +207,12 @@
 	.pastille.horsligne {
 		background: #ffe3e3;
 		color: var(--rouge);
+	}
+	.pied {
+		margin-top: 2rem;
+		text-align: center;
+		font-size: 0.8rem;
+		color: var(--gris);
 	}
 	.maj {
 		position: fixed;
