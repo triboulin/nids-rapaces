@@ -171,3 +171,15 @@ describe('comptes et invitations', () => {
 	});
 });
 
+
+describe('réparation d’une invitation mal enregistrée', () => {
+	it('un identifiant aléatoire bloque l’invité, la réparation par un admin le débloque', async () => {
+		await amorcer('invitations/idAleatoire', { email: 'casse@x.fr', role: 'lecteur' });
+		const casse = client('casse', 'casse@x.fr');
+		const profil = { email: 'casse@x.fr', nom: 'C', role: 'lecteur', personne: null, createdAt: 'x' };
+		await refuse(setDoc(doc(casse, 'users', 'casse'), profil));
+		await setDoc(doc(admin, 'invitations', 'casse@x.fr'), { email: 'casse@x.fr', role: 'lecteur' });
+		await deleteDoc(doc(admin, 'invitations', 'idAleatoire'));
+		await setDoc(doc(casse, 'users', 'casse'), profil);
+	});
+});

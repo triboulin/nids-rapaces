@@ -42,6 +42,35 @@
 		}
 	}
 
+	// Une invitation créée à la main dans la console Firebase reçoit souvent un identifiant aléatoire :
+	// l'appli la cherche par adresse e-mail et ne la trouve pas.
+	const adresseInvitation = (i) => (i.email || '').trim().toLowerCase();
+	const malEnregistree = (i) => i.id !== adresseInvitation(i);
+
+	async function reparer(i) {
+		const email = adresseInvitation(i);
+		if (!email.includes('@') || !ROLES[i.role]) return notifications.erreur('Adresse ou rôle invalide : annulez cette invitation et recréez-la.');
+		try {
+			const b = writeBatch(db);
+			// une invitation correcte existe déjà : on la garde telle quelle
+			if (!invitations.some((x) => x.id === email)) {
+				b.set(doc(db, 'invitations', email), {
+					email,
+					nom: i.nom || null,
+					role: i.role,
+					personne: i.personne || null,
+					createdAt: new Date().toISOString(),
+					createdBy: donnees.utilisateur.uid
+				});
+			}
+			b.delete(doc(db, 'invitations', i.id));
+			await b.commit();
+			notifications.succes(`Invitation réparée : ${email} peut maintenant activer son compte.`);
+		} catch (err) {
+			notifications.erreur(err.message);
+		}
+	}
+
 	async function changerRole(u, role) {
 		if (u.uid === donnees.utilisateur.uid && role !== 'admin' && !confirm('Vous allez perdre vos droits d’administration. Continuer ?'))
 			return;
@@ -238,7 +267,13 @@
 						<div class="element">
 							<div class="titre">{i.email} <span class="pastille">{ROLES[i.role]}</span></div>
 							<div class="sous">{i.nom || ''} {i.personne ? `· ${i.personne}` : ''}</div>
-							<button class="secondaire petit" onclick={() => deleteDoc(doc(db, 'invitations', i.id))}>Annuler l’invitation</button>
+							{#if malEnregistree(i)}
+								<div class="alerte attention">Invitation mal enregistrée : cette personne ne peut pas activer son compte.</div>
+							{/if}
+							<div class="actions">
+								{#if malEnregistree(i)}<button class="petit" onclick={() => reparer(i)}>Réparer l’invitation</button>{/if}
+								<button class="secondaire petit" onclick={() => deleteDoc(doc(db, 'invitations', i.id))}>Annuler l’invitation</button>
+							</div>
 						</div>
 					</li>
 				{/each}

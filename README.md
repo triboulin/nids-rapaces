@@ -53,7 +53,8 @@ npm run deployer                # build + règles Firestore + hébergement
 ### 3. Premier administrateur
 
 Dans la console Firestore, créer à la main le document `invitations/<votre e-mail en minuscules>`
-avec les champs `email` (texte) et `role` = `admin`. Puis, dans l'appli : **Créer mon compte** avec cette adresse,
+avec les champs `email` (texte) et `role` = `admin`. L'**ID du document** doit être l'adresse elle-même : ne pas
+laisser la console en générer un (« ID automatique »), sinon l'invitation n'est pas trouvée. Puis, dans l'appli : **Créer mon compte** avec cette adresse,
 confirmer l'e-mail, saisir son nom. Les invitations suivantes se font depuis Plus → Administration.
 
 ### 4. Importer le fichier Excel

@@ -187,12 +187,14 @@
 		margin-left: 0.8rem;
 		padding: 0.2rem 0.2rem;
 		border: none;
-		background: transparent;
+		background: var(--vert);
 		color: var(--blanc);
 		font-weight: 600;
 		cursor: pointer;
 	}
+	/* fond explicite : sinon la liste reprend le vert de la barre, illisible avec un texte noir */
 	.saison option {
+		background: var(--blanc);
 		color: var(--texte);
 	}
 	.etat-sync .pastille {
