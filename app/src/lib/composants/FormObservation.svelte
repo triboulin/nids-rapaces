@@ -1,7 +1,7 @@
 <script>
 	import { donnees } from '#lib/donnees.svelte.js';
 	import { ETATS, INDICES, PRECISIONS_EFFECTIF } from '#lib/constantes.js';
-	import { alerteDerangement, aujourdhui } from '#lib/regles.js';
+	import { alerteDerangement, aujourdhui, derniereEspece } from '#lib/regles.js';
 	import { libelleEspece, pointsAnnee } from '#lib/affichage.js';
 	import { saison } from '#lib/saison.svelte.js';
 	import Carte from './Carte.svelte';
@@ -82,7 +82,7 @@
 		nid && f.date
 			? alerteDerangement({
 					nid,
-					controles: donnees.controlesParNid.get(nid.code) || [],
+					controles: controlesNid,
 					especeSaisie: f.espece,
 					dateIso: f.date,
 					config: donnees.config,
@@ -91,10 +91,9 @@
 			: null
 	);
 
-	// Espèce proposée par défaut : celle du nid
-	$effect(() => {
-		if (creation && nid && !f.espece && nid.espece) f.espece = nid.espece;
-	});
+	// Rappelée, mais jamais remplie d'office : l'occupant peut avoir changé depuis
+	const controlesNid = $derived(nid ? (donnees.controlesParNid.get(nid.code) || []).filter((o) => !initial || o.id !== initial.id) : []);
+	const precedente = $derived(nid ? derniereEspece(nid, controlesNid) : null);
 
 	function ajouterObservateur() {
 		const n = nouvelObservateur.trim();
@@ -165,7 +164,7 @@
 			<input id="nid" type="text" value={f.nidId} readonly />
 		{/if}
 		{#if nid}
-			<p class="discret">{libelleEspece(nid)} · {nid.commune} {nid.boisement ? `· ${nid.boisement}` : ''} · {ETATS[nid.etat]?.libelle}</p>
+			<p class="discret">{nid.commune} {nid.boisement ? `· ${nid.boisement}` : ''} · {ETATS[nid.etat]?.libelle}</p>
 		{:else if f.nidId}
 			<p class="alerte attention">Aucun nid avec ce code.</p>
 		{/if}
@@ -194,10 +193,18 @@
 		<datalist id="liste-obs">{#each personnes as p (p)}<option value={p}></option>{/each}</datalist>
 
 		<label for="espece">Espèce observée</label>
-		<select id="espece" bind:value={f.espece}>
-			<option value="">Indéterminée</option>
+		<select id="espece" bind:value={f.espece} disabled={f.nonOccupe}>
+			<option value="">{f.nonOccupe ? 'Aucune (nid vide)' : 'Indéterminée'}</option>
 			{#each donnees.config.especes as e (e)}<option>{e}</option>{/each}
 		</select>
+		{#if precedente && !f.nonOccupe}
+			<p class="discret">
+				Dernière espèce connue sur ce nid : {libelleEspece(nid, controlesNid)}.
+				{#if f.espece !== precedente.espece}
+					<button type="button" class="secondaire petit" onclick={() => (f.espece = precedente.espece)}>Même espèce</button>
+				{/if}
+			</p>
+		{/if}
 	</div>
 
 	<div class="bloc">
@@ -207,7 +214,7 @@
 			{#each Object.entries(INDICES) as [k, v] (k)}<option value={k}>{k} · {v}</option>{/each}
 		</select>
 		<label class="case">
-			<input type="checkbox" bind:checked={f.nonOccupe} onchange={() => f.nonOccupe && (f.indiceRepro = '')} />
+			<input type="checkbox" bind:checked={f.nonOccupe} onchange={() => f.nonOccupe && ((f.indiceRepro = ''), (f.espece = ''))} />
 			Nid non occupé / vide
 		</label>
 		<div class="ligne">

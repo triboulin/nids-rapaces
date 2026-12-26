@@ -44,7 +44,6 @@ export function bilanSaison(nid, controles, annee, config) {
 	let indiceMax = null;
 	let poussins = null;
 	let jeunes = null;
-	const especes = new Map();
 	for (const o of annuels) {
 		const c = categorieControle(o, config);
 		if (RANG[c] > RANG[categorie]) categorie = c;
@@ -53,9 +52,10 @@ export function bilanSaison(nid, controles, annee, config) {
 			poussins = { n: o.nbPoussins, precision: o.nbPoussinsPrecision };
 		if (o.nbJeunesEnvol != null && (jeunes == null || o.nbJeunesEnvol > jeunes.n))
 			jeunes = { n: o.nbJeunesEnvol, precision: o.nbJeunesEnvolPrecision };
-		if (o.espece) especes.set(o.espece, (especes.get(o.espece) || 0) + 1);
 	}
-	const especeAnnee = [...especes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+	// Espèces vues cette saison-là, et seulement elles ; si le nid est occupé, d'abord celles qui l'occupent
+	const occupants = especesObservees(annuels.filter((o) => categorieControle(o, config) !== 'autre'));
+	const especes = (occupants.length ? occupants : especesObservees(annuels)).map((e) => e.espece);
 	return {
 		annee,
 		categorie,
@@ -64,7 +64,8 @@ export function bilanSaison(nid, controles, annee, config) {
 		poussins,
 		jeunes,
 		nbControles: annuels.length,
-		espece: especeAnnee || nid?.espece || null,
+		especes,
+		espece: especes.join(', ') || null,
 		dernierControle: trierParDate(annuels)[0]
 	};
 }
@@ -93,40 +94,84 @@ export function estActif(nid) {
 }
 
 /**
- * Taux d'occupation par espèce et par année.
- * Un nid compte comme « contrôlé » s'il a au moins un contrôle dans l'année,
- * et comme « occupé » si un couple ou des jeunes y ont été repérés.
- * Retourne { annees, lignes: [{ espece, parAnnee: { [annee]: { controles, occupes } } }], total }
+ * L'espèce n'est pas une propriété du nid : un même nid peut servir à plusieurs espèces au fil du temps.
+ * Elle vient des observations datées. Un nid constaté vide ne dit rien de l'espèce.
+ * `nid.espece` n'est que la valeur du fichier d'origine : utilisée en dernier recours et signalée comme telle.
  */
-export function tauxOccupation(nids, observations, config, annees) {
+const espVue = (o) => (o.nonOccupe ? null : o.espece || null);
+
+/** Dernière espèce vue : { espece, annee, origine, supposee }, ou null */
+export function derniereEspece(nid, controles) {
+	const o = trierParDate(controles).find(espVue);
+	if (o) return { espece: o.espece, annee: o.annee, origine: false, supposee: false };
+	if (nid?.espece) return { espece: nid.espece, annee: null, origine: true, supposee: nid.certitudeEspece === 'supposee' };
+	return null;
+}
+
+/** Espèces observées sur le nid, avec leurs années : [{ espece, annees }], de la plus ancienne à la plus récente */
+export function especesObservees(controles) {
+	const m = new Map();
+	for (const o of trierParDate(controles, false)) {
+		const e = espVue(o);
+		if (!e) continue;
+		if (!m.has(e)) m.set(e, []);
+		if (!m.get(e).includes(o.annee)) m.get(e).push(o.annee);
+	}
+	return [...m].map(([espece, annees]) => ({ espece, annees }));
+}
+
+/** Toutes les espèces connues sur le nid, fichier d'origine compris (pour la recherche et les filtres) */
+export function especesConnues(nid, controles) {
+	return [...new Set([...especesObservees(controles).map((e) => e.espece), nid?.espece].filter(Boolean))];
+}
+
+/**
+ * Le nid faisait-il partie des nids à suivre cette année-là ?
+ * Découvert au plus tard cette année (ou date inconnue), et pas disparu ou archivé avant.
+ * Les nids importés déjà disparus n'ont pas de date de disparition : ils ne comptent que s'ils ont été contrôlés.
+ */
+export function connuEn(nid, annee) {
+	if (nid.anneeDecouverte && nid.anneeDecouverte > annee) return false;
+	if (estActif(nid)) return true;
+	const dateInconnue = !nid.saisiPar && nid.etatDate?.slice(0, 10) === nid.createdAt?.slice(0, 10);
+	return !dateInconnue && Number(nid.etatDate?.slice(0, 4)) >= annee;
+}
+
+/**
+ * Suivi par saison, tous nids confondus.
+ * parAnnee[a] = { connus, controles, occupes, jeunes }, en nombre de nids.
+ * especes = [{ espece, parAnnee: { [a]: nombre de nids occupés } }] : un effectif, pas un taux, puisqu'un nid
+ * vide n'appartient à aucune espèce. Un nid occupé par deux espèces la même année compte pour chacune.
+ */
+export function suiviSaisons(nids, observations, config, annees) {
 	const groupes = parNid(observations);
-	const lignes = new Map();
-	const total = {};
-	for (const a of annees) total[a] = { controles: 0, occupes: 0 };
+	const zero = () => Object.fromEntries(annees.map((a) => [a, 0]));
+	const parAnnee = Object.fromEntries(annees.map((a) => [a, { connus: 0, controles: 0, occupes: 0, jeunes: 0 }]));
+	const especes = new Map();
 	for (const nid of nids) {
 		const ctrl = groupes.get(nid.code) || [];
 		for (const a of annees) {
 			const b = bilanSaison(nid, ctrl, a, config);
+			const t = parAnnee[a];
+			if (b || connuEn(nid, a)) t.connus++;
 			if (!b) continue;
-			const esp = b.espece || 'Espèce indéterminée';
-			if (!lignes.has(esp)) {
-				const parAnnee = {};
-				for (const aa of annees) parAnnee[aa] = { controles: 0, occupes: 0 };
-				lignes.set(esp, { espece: esp, parAnnee });
-			}
-			const c = lignes.get(esp).parAnnee[a];
-			c.controles++;
-			total[a].controles++;
-			if (b.occupe) {
-				c.occupes++;
-				total[a].occupes++;
+			t.controles++;
+			if (b.categorie === 'jeunes') t.jeunes++;
+			if (!b.occupe) continue;
+			t.occupes++;
+			for (const e of b.especes.length ? b.especes : [null]) {
+				if (!especes.has(e)) especes.set(e, zero());
+				especes.get(e)[a]++;
 			}
 		}
 	}
 	return {
 		annees,
-		lignes: [...lignes.values()].sort((x, y) => x.espece.localeCompare(y.espece, 'fr')),
-		total
+		parAnnee,
+		especes: [...especes]
+			.map(([espece, n]) => ({ espece, parAnnee: n }))
+			// « espèce non notée » en dernier
+			.sort((x, y) => (x.espece === null) - (y.espece === null) || (x.espece || '').localeCompare(y.espece || '', 'fr'))
 	};
 }
 
@@ -162,13 +207,13 @@ function joursEntre(isoA, isoB) {
  * Retourne null, ou { niveau: 'info' | 'alerte', message }.
  */
 export function alerteDerangement({ nid, controles, especeSaisie, dateIso, config, idEnCours = null }) {
-	const annee = Number(dateIso.slice(0, 4));
-	const bilan = bilanSaison(nid, controles, annee, config);
-	const espece = especeSaisie || bilan?.espece || nid.espece;
+	// Sans espèce saisie, on se fie par prudence à la dernière connue sur ce nid
+	const espece = especeSaisie || derniereEspece(nid, controles.filter((o) => !idEnCours || o.id !== idEnCours))?.espece;
 	if (!espece) return null;
 	const p = config.periodesSensibles?.[espece];
 	if (!p) return null;
 	if (!dansPeriode(dateIso.slice(5, 10), p.debut, p.fin)) return null;
+	const nom = especeSaisie ? espece : `${espece} (dernière espèce connue sur ce nid)`;
 	const fmt = (mmjj) => `${mmjj.slice(3, 5)}/${mmjj.slice(0, 2)}`;
 	const precedents = controles
 		.filter((o) => o.date && o.date <= dateIso && o.id !== idEnCours)
@@ -180,14 +225,14 @@ export function alerteDerangement({ nid, controles, especeSaisie, dateIso, confi
 			return {
 				niveau: 'alerte',
 				message: `Dernier contrôle il y a ${j} jour${j > 1 ? 's' : ''} (${dernier.date.split('-').reverse().join('/')}). ` +
-					`Pour ${espece}, la période du ${fmt(p.debut)} au ${fmt(p.fin)} est sensible : ` +
+					`Pour ${nom}, la période du ${fmt(p.debut)} au ${fmt(p.fin)} est sensible : ` +
 					`on recommande au moins ${p.delaiJours} jours entre deux contrôles.`
 			};
 		}
 	}
 	return {
 		niveau: 'info',
-		message: `Période sensible pour ${espece} (du ${fmt(p.debut)} au ${fmt(p.fin)}) : ` +
+		message: `Période sensible pour ${nom} (du ${fmt(p.debut)} au ${fmt(p.fin)}) : ` +
 			`contrôle bref et à distance du nid.`
 	};
 }

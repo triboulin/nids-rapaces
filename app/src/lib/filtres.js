@@ -1,11 +1,10 @@
 // Filtres des nids, partagés entre la liste et la carte. Gardés dans l'URL pour pouvoir
 // revenir en arrière ou partager une recherche.
-import { bilanSaison, dernierControle, estActif } from './regles.js';
+import { bilanSaison, dernierControle, especesConnues, estActif } from './regles.js';
 
 export const FILTRES_VIDES = {
 	q: '',
 	espece: '',
-	certitude: '',
 	commune: '',
 	etat: 'actifs',
 	statut: '',
@@ -45,13 +44,14 @@ export function filtrerNids(nids, f, { controlesParNid, config, annee = new Date
 	for (const n of nids) {
 		if (f.etat === 'actifs' && !estActif(n)) continue;
 		if (f.etat && f.etat !== 'actifs' && f.etat !== 'tous' && n.etat !== f.etat) continue;
-		if (f.espece === '__inconnue' ? n.espece : f.espece && n.espece !== f.espece) continue;
-		if (f.certitude && n.certitudeEspece !== f.certitude) continue;
 		if (f.commune && n.commune !== f.commune) continue;
 		if (f.statut && n.statutBoisement !== f.statut) continue;
 		if (f.decouvreur && !(n.decouvreurs || []).includes(f.decouvreur)) continue;
 		if (f.aControler === '1' && !n.aControler) continue;
 		const ctrl = controlesParNid.get(n.code) || [];
+		// un nid peut avoir servi à plusieurs espèces : il suffit que l'une d'elles corresponde
+		const especes = especesConnues(n, ctrl);
+		if (f.espece === '__inconnue' ? especes.length : f.espece && !especes.includes(f.espece)) continue;
 		if (f.bilan) {
 			const b = bilanSaison(n, ctrl, annee, config);
 			if (f.bilan === 'non_controle' && b) continue;
@@ -61,7 +61,7 @@ export function filtrerNids(nids, f, { controlesParNid, config, annee = new Date
 		}
 		if (q) {
 			const texte = norm(
-				[n.code, n.commune, n.lieuDit, n.boisement, n.remarque, n.espece, ...(n.decouvreurs || [])].join(' ')
+				[n.code, n.commune, n.lieuDit, n.boisement, n.remarque, ...especes, ...(n.decouvreurs || [])].join(' ')
 			);
 			if (!q.split(/\s+/).every((mot) => texte.includes(mot))) continue;
 		}

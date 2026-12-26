@@ -9,6 +9,7 @@
 		aujourdhui,
 		bilanSaison,
 		derniereOccupation,
+		especesObservees,
 		formatDate,
 		formatEffectif,
 		trierParDate
@@ -26,6 +27,7 @@
 			.map((a) => bilanSaison(nid, controles, a, donnees.config))
 			.filter(Boolean)
 	);
+	const especes = $derived(especesObservees(controles));
 	const historique = $derived(
 		donnees.etats.filter((e) => e.nidId === code).sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt))
 	);
@@ -68,7 +70,7 @@
 	</h1>
 	<p class="resume">
 		<span class="pastille" style:color={ETATS[nid.etat]?.couleur}>{ETATS[nid.etat]?.libelle}</span>
-		<strong>{libelleEspece(nid)}</strong>
+		<span>Dernière espèce : <strong>{libelleEspece(nid, controles)}</strong></span>
 	</p>
 	<p class="discret">{[nid.commune, nid.lieuDit, nid.boisement].filter(Boolean).join(' · ')}</p>
 
@@ -195,7 +197,12 @@
 	<h2>Fiche</h2>
 	<div class="bloc">
 		<dl class="fiche">
-			<dt>Espèce</dt><dd>{nid.espece || '—'} ({CERTITUDES[nid.certitudeEspece] || '—'})</dd>
+			<dt>Espèces observées</dt>
+			<dd>{especes.map((e) => `${e.espece} (${e.annees.join(', ')})`).join(' · ') || '—'}</dd>
+			{#if nid.espece}
+				<dt>Espèce du fichier d’origine</dt>
+				<dd>{nid.espece} ({CERTITUDES[nid.certitudeEspece]?.toLowerCase() || '—'}, sans date)</dd>
+			{/if}
 			<dt>Commune</dt><dd>{nid.commune || '—'}</dd>
 			<dt>Lieu-dit</dt><dd>{nid.lieuDit || '—'}</dd>
 			<dt>Boisement</dt><dd>{nid.boisement || '—'} {nid.statutBoisement ? `(${STATUTS_BOISEMENT[nid.statutBoisement]})` : ''}</dd>

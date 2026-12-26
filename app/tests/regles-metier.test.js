@@ -4,10 +4,12 @@ import {
 	alerteDerangement,
 	bilanSaison,
 	categorieControle,
+	derniereEspece,
 	derniereOccupation,
+	especesObservees,
 	nidsNonRevus,
 	proposerCode,
-	tauxOccupation
+	suiviSaisons
 } from '../src/lib/regles.js';
 import { filtrerNids } from '../src/lib/filtres.js';
 import { CONFIG_DEFAUT } from '../src/lib/constantes.js';
@@ -88,23 +90,58 @@ describe('catégories et bilans', () => {
 	});
 });
 
-describe('taux d’occupation', () => {
-	it('compte par espèce les nids occupés parmi les nids contrôlés', () => {
-		const nids = [
-			{ code: 'A', espece: 'Autour des palombes', etat: 'present' },
-			{ code: 'B', espece: 'Autour des palombes', etat: 'present' },
-			{ code: 'C', espece: null, etat: 'present' }
-		];
-		const o = [
-			{ nidId: 'A', annee: 2025, date: '2025-04-01', indiceRepro: 15 },
-			{ nidId: 'B', annee: 2025, date: '2025-04-01', nonOccupe: true },
-			{ nidId: 'C', annee: 2025, date: '2025-04-01', indiceRepro: 16, espece: 'Buse variable' }
-		];
-		const t = tauxOccupation(nids, o, config, [2025]);
-		const autour = t.lignes.find((l) => l.espece === 'Autour des palombes');
-		expect(autour.parAnnee[2025]).toEqual({ controles: 2, occupes: 1 });
-		expect(t.lignes.find((l) => l.espece === 'Buse variable').parAnnee[2025]).toEqual({ controles: 1, occupes: 1 });
-		expect(t.total[2025]).toEqual({ controles: 3, occupes: 2 });
+describe('espèce : portée par les observations, pas par le nid', () => {
+	const ctrl = [
+		obs({ annee: 2023, date: '2023-04-01', indiceRepro: 15, espece: 'Autour des palombes' }),
+		obs({ annee: 2024, date: '2024-04-01', indiceRepro: 16, espece: 'Buse variable' }),
+		obs({ annee: 2025, date: '2025-04-01', nonOccupe: true, espece: 'Autour des palombes' })
+	];
+	it('la dernière espèce vue suit les observations, sans compter un nid vide', () => {
+		expect(derniereEspece(nid, ctrl)).toMatchObject({ espece: 'Buse variable', annee: 2024, origine: false });
+	});
+	it('sans observation : valeur du fichier d’origine, signalée ; sinon rien', () => {
+		expect(derniereEspece(nid, [])).toMatchObject({ espece: 'Autour des palombes', origine: true });
+		expect(derniereEspece({ code: 'X' }, [])).toBeNull();
+	});
+	it('liste les espèces successives', () => {
+		expect(especesObservees(ctrl)).toEqual([
+			{ espece: 'Autour des palombes', annees: [2023] },
+			{ espece: 'Buse variable', annees: [2024] }
+		]);
+	});
+	it('le bilan d’une saison ne reprend jamais l’espèce d’une autre source', () => {
+		expect(bilanSaison(nid, [obs({ indiceRepro: 15 })], 2025, config).espece).toBeNull();
+		expect(bilanSaison(nid, ctrl, 2025, config).espece).toBeNull();
+		expect(bilanSaison(nid, ctrl, 2024, config).espece).toBe('Buse variable');
+	});
+});
+
+describe('suivi par saison', () => {
+	const nids = [
+		{ code: 'A', etat: 'present', anneeDecouverte: 2024 },
+		{ code: 'B', etat: 'present', espece: 'Autour des palombes' },
+		{ code: 'C', etat: 'present' },
+		{ code: 'D', etat: 'present', anneeDecouverte: 2025 },
+		{ code: 'E', etat: 'disparu', saisiPar: 'X', etatDate: '2024-06-01', createdAt: '2023-01-01T10:00' },
+		{ code: 'F', etat: 'archive', etatDate: '2026-12-20', createdAt: '2026-12-20T10:00' }
+	];
+	const o = [
+		{ nidId: 'A', annee: 2025, date: '2025-04-01', indiceRepro: 15, espece: 'Autour des palombes' },
+		{ nidId: 'A', annee: 2024, date: '2024-04-01', indiceRepro: 16, espece: 'Buse variable' },
+		{ nidId: 'B', annee: 2025, date: '2025-04-01', nonOccupe: true },
+		{ nidId: 'C', annee: 2025, date: '2025-04-01', indiceRepro: 16 }
+	];
+	const s = suiviSaisons(nids, o, config, [2025, 2024]);
+	it('compte les nids connus, contrôlés, occupés et avec jeunes', () => {
+		expect(s.parAnnee[2025]).toEqual({ connus: 4, controles: 3, occupes: 2, jeunes: 1 });
+		expect(s.parAnnee[2024]).toEqual({ connus: 4, controles: 1, occupes: 1, jeunes: 1 });
+	});
+	it('compte les nids occupés par espèce, sans rattacher un nid vide à une espèce', () => {
+		expect(s.especes).toEqual([
+			{ espece: 'Autour des palombes', parAnnee: { 2025: 1, 2024: 0 } },
+			{ espece: 'Buse variable', parAnnee: { 2025: 0, 2024: 1 } },
+			{ espece: null, parAnnee: { 2025: 1, 2024: 0 } }
+		]);
 	});
 });
 
@@ -171,6 +208,12 @@ describe('filtres des nids', () => {
 	it('masque les nids disparus par défaut', () => expect(f({})).toEqual(['A_x_01', 'C_x_01']));
 	it('recherche plein texte sans accents', () => expect(f({ q: 'sommiere' })).toEqual(['A_x_01']));
 	it('espèce inconnue', () => expect(f({ etat: 'tous', espece: '__inconnue' })).toEqual(['B_x_01']));
+	it('une espèce déjà vue suffit, même si une autre a suivi', () => {
+		const c = new Map([['A_x_01', [obs({ nidId: 'A_x_01', annee: 2026, indiceRepro: 16, espece: 'Buse variable' })]]]);
+		const g = (espece) => filtrerNids(nids, { etat: 'actifs', espece }, { config, controlesParNid: c, annee: 2026 }).map((r) => r.nid.code);
+		expect(g('Buse variable')).toEqual(['A_x_01', 'C_x_01']);
+		expect(g('Autour des palombes')).toEqual(['A_x_01']);
+	});
 	it('bilan de saison', () => {
 		expect(f({ bilan: 'jeunes' })).toEqual(['A_x_01']);
 		expect(f({ bilan: 'non_controle' })).toEqual(['C_x_01']);

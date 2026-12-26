@@ -10,7 +10,7 @@ nids, observations datées, états historisés, carte IGN, synthèse de saison, 
 
 | Collection | Contenu | Qui lit | Qui écrit |
 |---|---|---|---|
-| `nids/{code}` | fiche du nid (commune, boisement, espèce + certitude, état…) | tous | participant : crée ; auteur : modifie ; tout participant : change l'état ; admin : tout |
+| `nids/{code}` | fiche du nid (commune, boisement, état…) ; `espece` et `certitudeEspece` : valeur du fichier d'origine, jamais modifiée | tous | participant : crée ; auteur : modifie ; tout participant : change l'état ; admin : tout |
 | `coords/{code}` | position WGS84 + précision GPS, **séparée de la fiche** | participants, admins | auteur ou admin (déplacer un nid) |
 | `observations/{id}` | date, observateurs, espèce, indice de reproduction, non occupé, poussins / jeunes (+ précision : exact, au moins, incertain), remarque | tous | participant : ajoute ; auteur : modifie ou supprime ; admin : tout |
 | `etats/{id}` | historique des états (en place, dégradé, disparu, à rechercher, archivé) | tous | participant : ajoute ; admin : corrige |
@@ -24,6 +24,10 @@ Les règles sont dans `app/firestore.rules` : elles sont appliquées par le serv
 
 Le bilan d'une saison (jeunes repérés / couple repéré / autre) est calculé à partir des observations :
 pas de saisie en double. Les seuils sont réglables dans l'administration.
+
+**L'espèce n'est pas une propriété du nid** : un nid peut servir à plusieurs espèces au fil du temps. Elle vient des
+observations datées (dernière espèce vue, espèces successives). Un nid vide n'est rattaché à aucune espèce, d'où des
+taux de contrôle et d'occupation tous nids confondus, et un simple nombre de nids occupés par espèce.
 
 ## Mise en route
 

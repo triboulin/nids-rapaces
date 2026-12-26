@@ -9,7 +9,7 @@
 		estActif,
 		formatDate,
 		nidsNonRevus,
-		tauxOccupation,
+		suiviSaisons,
 		trierParDate
 	} from '#lib/regles.js';
 	import { pointsAnnee, libelleEspece } from '#lib/affichage.js';
@@ -38,8 +38,8 @@
 		jeunes: bilans.filter((b) => b.categorie === 'jeunes').length,
 		envol: bilans.reduce((s, b) => s + (b.jeunes?.n || 0), 0)
 	});
-	const taux = $derived(
-		tauxOccupation(donnees.nids, donnees.observations, donnees.config, annees.filter((a) => a <= annee).slice(0, 5))
+	const suivi = $derived(
+		suiviSaisons(donnees.nids, donnees.observations, donnees.config, annees.filter((a) => a <= annee).slice(0, 5))
 	);
 	const points = $derived(
 		pointsAnnee({
@@ -62,7 +62,13 @@
 			.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
 			.slice(0, 5)
 	);
-	const pct = (c) => (c.controles ? Math.round((100 * c.occupes) / c.controles) : null);
+	const pct = (n, sur) => (sur ? Math.round((100 * n) / sur) : 0);
+	const saisonSuivie = $derived(suivi.parAnnee[annee] ?? { connus: 0 });
+	const LIGNES_SUIVI = [
+		{ titre: 'Contrôlés', aide: 'parmi les nids connus', n: 'controles', sur: 'connus' },
+		{ titre: 'Occupés', aide: 'parmi les contrôlés', n: 'occupes', sur: 'controles' },
+		{ titre: 'Avec jeunes', aide: 'parmi les contrôlés', n: 'jeunes', sur: 'controles' }
+	];
 	let voirTousNonRevus = $state(false);
 </script>
 
@@ -82,12 +88,15 @@
 {:else}
 	<div class="grille-stats">
 		<a class="stat" href="/nids"><div class="valeur">{stats.suivis}</div><div class="libelle">nids suivis (en place ou à rechercher)</div></a>
-		<a class="stat" href="/nids?bilan=controle"><div class="valeur">{stats.nidsControles}</div><div class="libelle">nids contrôlés en {annee} ({stats.controles} observations)</div></a>
-		<a class="stat" href="/nids?bilan=occupe">
-			<div class="valeur">{stats.nidsControles ? Math.round((100 * stats.couples) / stats.nidsControles) : 0} %</div>
+		<a class="stat" href="/nids?bilan=controle&etat=tous">
+			<div class="valeur">{pct(stats.nidsControles, saisonSuivie.connus)} %</div>
+			<div class="libelle">des nids contrôlés en {annee} ({stats.nidsControles} sur {saisonSuivie.connus}, {stats.controles} observations)</div>
+		</a>
+		<a class="stat" href="/nids?bilan=occupe&etat=tous">
+			<div class="valeur">{pct(stats.couples, stats.nidsControles)} %</div>
 			<div class="libelle">des nids contrôlés sont occupés ({stats.couples})</div>
 		</a>
-		<a class="stat" href="/nids?bilan=jeunes">
+		<a class="stat" href="/nids?bilan=jeunes&etat=tous">
 			<div class="valeur">{stats.jeunes}</div>
 			<div class="libelle">nids avec jeunes{stats.envol ? `, ${stats.envol} jeune${stats.envol > 1 ? 's' : ''} à l’envol notés` : ''}</div>
 		</a>
@@ -103,47 +112,61 @@
 		<Carte {points} hauteur="340px" onselect={(code) => goto(`/nids/${encodeURIComponent(code)}`)} />
 	{/if}
 
-	<h2>Taux d’occupation par espèce</h2>
-	<p class="discret">Nids occupés (couple ou jeunes repérés) / nids contrôlés dans l’année.</p>
+	<h2>Suivi par saison</h2>
 	<div class="defilement-h">
 		<table>
 			<thead>
 				<tr>
-					<th>Espèce</th>
-					{#each taux.annees as a (a)}<th>{a}</th>{/each}
+					<th>Nids</th>
+					{#each suivi.annees as a (a)}<th>{a}</th>{/each}
 				</tr>
 			</thead>
 			<tbody>
-				{#each taux.lignes as l (l.espece)}
+				{#each LIGNES_SUIVI as l (l.titre)}
 					<tr>
-						<td>{l.espece}</td>
-						{#each taux.annees as a (a)}
-							{const c = $derived(l.parAnnee[a])}
+						<td>{l.titre}<br /><span class="discret">{l.aide}</span></td>
+						{#each suivi.annees as a (a)}
+							{const n = $derived(suivi.parAnnee[a][l.n])}
+							{const sur = $derived(suivi.parAnnee[a][l.sur])}
 							<td>
-								{#if c.controles}
-									<strong>{pct(c)} %</strong><br /><span class="discret">{c.occupes}/{c.controles}</span>
+								{#if sur}<strong>{pct(n, sur)} %</strong><br /><span class="discret">{n}/{sur}</span>
 								{:else}<span class="discret">—</span>{/if}
 							</td>
 						{/each}
 					</tr>
 				{/each}
-				<tr class="total">
-					<td>Toutes espèces</td>
-					{#each taux.annees as a (a)}
-						{const c = $derived(taux.total[a])}
-						<td>
-							{#if c.controles}<strong>{pct(c)} %</strong><br /><span class="discret">{c.occupes}/{c.controles}</span>{:else}—{/if}
-						</td>
-					{/each}
-				</tr>
 			</tbody>
 		</table>
 	</div>
 
+	{#if suivi.especes.length}
+		<h2>Espèces sur les nids occupés</h2>
+		<p class="discret">Nombre de nids où l’espèce a été vue en couple ou avec des jeunes. Un nid peut changer d’espèce d’une saison à l’autre.</p>
+		<div class="defilement-h">
+			<table>
+				<thead>
+					<tr>
+						<th>Espèce</th>
+						{#each suivi.annees as a (a)}<th>{a}</th>{/each}
+					</tr>
+				</thead>
+				<tbody>
+					{#each suivi.especes as l (l.espece)}
+						<tr>
+							<td>{l.espece ?? 'Espèce non notée'}</td>
+							{#each suivi.annees as a (a)}
+								<td>{#if l.parAnnee[a]}<strong>{l.parAnnee[a]}</strong>{:else}<span class="discret">—</span>{/if}</td>
+							{/each}
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	{/if}
+
 	<h2>Dernières observations saisies</h2>
 	<ul class="liste">
 		{#each derniersControles as o (o.id)}
-			{const n = $derived(donnees.nidsParCode.get(o.nidId))}
 			<li>
 				<a href="/observations/{o.id}">
 					<div class="titre">
@@ -151,7 +174,7 @@
 						{#if o._attente}<span class="pastille attente">non envoyé</span>{/if}
 					</div>
 					<div class="sous">
-						{formatDate(o.date, o.annee)} · {o.espece || (n ? libelleEspece(n) : '')} · {(o.observateurs || []).join(', ')}
+						{[formatDate(o.date, o.annee), o.nonOccupe ? 'nid vide' : o.espece, (o.observateurs || []).join(', ')].filter(Boolean).join(' · ')}
 					</div>
 				</a>
 			</li>
@@ -170,7 +193,7 @@
 							{n.code}
 							{#if n._attente}<span class="pastille attente">non envoyé</span>{/if}
 						</div>
-						<div class="sous">{n.commune} · {libelleEspece(n)} · créé le {formatDate(n.createdAt)}</div>
+						<div class="sous">{n.commune} · créé le {formatDate(n.createdAt)}</div>
 					</a>
 				</li>
 			{/each}
@@ -187,7 +210,7 @@
 						<span class="pastille" style:color={ETATS[r.nid.etat]?.couleur}>{ETATS[r.nid.etat]?.libelle}</span>
 					</div>
 					<div class="sous">
-						{r.nid.commune} · {libelleEspece(r.nid)} ·
+						{r.nid.commune} · {libelleEspece(r.nid, donnees.controlesParNid.get(r.nid.code))} ·
 						{r.dernier ? `dernier contrôle : ${formatDate(r.dernier.date, r.dernier.annee)}` : 'jamais contrôlé dans l’appli'}
 					</div>
 				</a>
@@ -214,9 +237,5 @@
 		flex-wrap: wrap;
 		font-size: 0.85rem;
 		margin-bottom: 0.4rem;
-	}
-	tr.total td {
-		font-weight: 600;
-		background: var(--vert-clair);
 	}
 </style>

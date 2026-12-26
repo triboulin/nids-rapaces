@@ -1,9 +1,11 @@
 import { CATEGORIES, CERTITUDES } from './constantes.js';
-import { bilanSaison, estActif, formatEffectif } from './regles.js';
+import { bilanSaison, derniereEspece, estActif, formatEffectif } from './regles.js';
 
-export function libelleEspece(nid) {
-	if (!nid?.espece) return 'Espèce inconnue';
-	return nid.certitudeEspece === 'supposee' ? `${nid.espece} (supposée)` : nid.espece;
+/** Dernière espèce vue sur le nid, toujours avec sa date ou sa provenance : « Buse variable (2025) » */
+export function libelleEspece(nid, controles = []) {
+	const d = derniereEspece(nid, controles);
+	if (!d) return 'Aucune espèce notée';
+	return `${d.espece} (${d.origine ? `fichier d’origine${d.supposee ? ', supposée' : ''}` : d.annee})`;
 }
 
 export function libelleLieu(nid) {
@@ -20,7 +22,8 @@ export function pointsAnnee({ nids, coords, controlesParNid, config, annee, inac
 		if (!inactifs && !estActif(n)) continue;
 		const c = coords.get(n.code);
 		if (!c) continue;
-		const b = bilanSaison(n, controlesParNid.get(n.code) || [], annee, config);
+		const ctrl = controlesParNid.get(n.code) || [];
+		const b = bilanSaison(n, ctrl, annee, config);
 		const cat = b?.categorie ?? 'autre';
 		const discret = cat === 'autre';
 		res.push({
@@ -33,7 +36,9 @@ export function pointsAnnee({ nids, coords, controlesParNid, config, annee, inac
 			opacite: discret ? 0.55 : 0.95,
 			attente: n._attente || c._attente,
 			titre: n.code,
-			sousTitre: `${b?.espece || libelleEspece(n)} — ${b ? CATEGORIES[cat].bilan : `pas de contrôle en ${annee}`}`
+			sousTitre: b
+				? [CATEGORIES[cat].bilan + ` en ${annee}`, b.espece].filter(Boolean).join(' · ')
+				: `Pas de contrôle en ${annee} · dernière espèce : ${libelleEspece(n, ctrl)}`
 		});
 	}
 	// les nids importants sont dessinés au-dessus

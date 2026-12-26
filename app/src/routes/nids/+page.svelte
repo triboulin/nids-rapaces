@@ -115,7 +115,8 @@
 						<span class="pastille attente">non envoyé</span>
 					{/if}
 				</div>
-				<div class="sous">{libelleEspece(nid)} · {libelleLieu(nid)}</div>
+				<div class="sous">{libelleLieu(nid)}</div>
+				<div class="sous">Dernière espèce : {libelleEspece(nid, donnees.controlesParNid.get(nid.code))}</div>
 				<div class="sous">
 					{dernier ? `Dernière observation : ${formatDate(dernier.date, dernier.annee)}` : 'Aucune observation'}
 					{#if donnees.estParticipant && !nid.aCoordonnees} · sans position{/if}

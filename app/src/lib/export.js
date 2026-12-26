@@ -19,7 +19,9 @@ import {
 	categorieControle,
 	cleDate,
 	dernierControle,
+	derniereEspece,
 	derniereOccupation,
+	especesObservees,
 	trierParDate
 } from './regles.js';
 
@@ -51,6 +53,7 @@ export async function exporterExcel() {
 		.map((n) => {
 			const ctrl = controlesParNid.get(n.code) || [];
 			const dernier = dernierControle(ctrl);
+			const esp = derniereEspece(n, ctrl);
 			const c = coords.get(n.code);
 			const l93 = c ? versLambert93(c.lat, c.lon) : null;
 			const ligne = {
@@ -82,8 +85,11 @@ export async function exporterExcel() {
 				Orientation: n.orientation,
 				Lierre: OUI_NON[n.lierre] ?? null,
 				'Occupé à la découverte': OUI_NON[n.occupationDecouverte] ?? null,
-				Espèce: n.espece,
-				'Certitude espèce': CERTITUDES[n.certitudeEspece] ?? null,
+				'Dernière espèce vue': esp && !esp.origine ? esp.espece : null,
+				'Vue en': esp?.annee ?? null,
+				'Espèces observées': especesObservees(ctrl).map((e) => `${e.espece} (${e.annees.join(', ')})`).join(' ; ') || null,
+				'Espèce du fichier d’origine': n.espece ?? null,
+				'Certitude (fichier d’origine)': n.espece ? (CERTITUDES[n.certitudeEspece] ?? null) : null,
 				État: ETATS[n.etat]?.libelle ?? n.etat,
 				'Date de l’état': date(n.etatDate),
 				'Commentaire état': n.etatCommentaire,
@@ -106,7 +112,6 @@ export async function exporterExcel() {
 			Commune: n?.commune ?? null,
 			Boisement: n?.boisement ?? null,
 			'Espèce observée': o.espece,
-			'Espèce du nid': n?.espece ?? null,
 			Observateurs: (o.observateurs || []).join(', '),
 			'Saisi par': saisiPar(o),
 			'Indice de reproduction': o.indiceRepro,

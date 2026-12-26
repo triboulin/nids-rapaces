@@ -1,6 +1,6 @@
 <script>
 	import { donnees } from '#lib/donnees.svelte.js';
-	import { CERTITUDES, ETATS, STATUTS_BOISEMENT } from '#lib/constantes.js';
+	import { ETATS, STATUTS_BOISEMENT } from '#lib/constantes.js';
 	import { valeursDistinctes, FILTRES_VIDES } from '#lib/filtres.js';
 	import { saison } from '#lib/saison.svelte.js';
 
@@ -24,18 +24,11 @@
 {#if ouvert}
 	<div class="bloc filtres">
 		<div>
-			<label for="f-espece">Espèce</label>
+			<label for="f-espece">Espèce déjà vue sur le nid</label>
 			<select id="f-espece" bind:value={filtres.espece}>
 				<option value="">Toutes</option>
-				<option value="__inconnue">Inconnue</option>
+				<option value="__inconnue">Aucune espèce notée</option>
 				{#each donnees.config.especes as e (e)}<option>{e}</option>{/each}
-			</select>
-		</div>
-		<div>
-			<label for="f-cert">Certitude de l’espèce</label>
-			<select id="f-cert" bind:value={filtres.certitude}>
-				<option value="">Toutes</option>
-				{#each Object.entries(CERTITUDES) as [k, v] (k)}<option value={k}>{v}</option>{/each}
 			</select>
 		</div>
 		<div>

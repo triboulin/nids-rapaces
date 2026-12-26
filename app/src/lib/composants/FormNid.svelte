@@ -1,6 +1,6 @@
 <script>
 	import { donnees } from '#lib/donnees.svelte.js';
-	import { CERTITUDES, ETATS, OUI_NON, ORIENTATIONS, STATUTS_BOISEMENT, TAILLES, TOPOGRAPHIES } from '#lib/constantes.js';
+	import { ETATS, OUI_NON, ORIENTATIONS, STATUTS_BOISEMENT, TAILLES, TOPOGRAPHIES } from '#lib/constantes.js';
 	import { aujourdhui, proposerCode } from '#lib/regles.js';
 	import { depuisLambert93, versLambert93 } from '#lib/geo.js';
 	import { valeursDistinctes } from '#lib/filtres.js';
@@ -26,8 +26,6 @@
 		orientation: '',
 		lierre: '',
 		occupationDecouverte: '',
-		espece: '',
-		certitudeEspece: 'inconnue',
 		remarque: '',
 		aControler: false,
 		etat: 'present'
@@ -99,8 +97,6 @@
 			taille: f.taille || null,
 			lierre: f.lierre || null,
 			occupationDecouverte: f.occupationDecouverte || null,
-			espece: f.espece || null,
-			certitudeEspece: f.espece ? (f.certitudeEspece === 'inconnue' ? 'certaine' : f.certitudeEspece) : 'inconnue',
 			hauteurM: f.hauteurM === '' || f.hauteurM == null ? null : Number(f.hauteurM),
 			anneeDecouverte: f.dateDecouverte ? Number(f.dateDecouverte.slice(0, 4)) : (f.anneeDecouverte ?? null)
 		};
@@ -208,26 +204,10 @@
 	{#if !creation}{@render blocPosition()}{/if}
 
 	<div class="bloc">
-		<h3>Espèce</h3>
-		<div class="ligne">
-			<div>
-				<label for="espece">Espèce</label>
-				<select id="espece" bind:value={f.espece}>
-					<option value="">Inconnue</option>
-					{#each donnees.config.especes as e (e)}<option>{e}</option>{/each}
-				</select>
-			</div>
-			<div>
-				<label for="certitude">Certitude</label>
-				<select id="certitude" bind:value={f.certitudeEspece} disabled={!f.espece}>
-					{#each Object.entries(CERTITUDES) as [k, v] (k)}{#if k !== 'inconnue' || !f.espece}<option value={k}>{v}</option>{/if}{/each}
-				</select>
-			</div>
-		</div>
-	</div>
-
-	<div class="bloc">
 		<h3>Description</h3>
+		<p class="discret">
+			L’espèce ne se note pas ici : un nid peut changer d’occupant. Indiquez-la dans une observation{creation ? ', une fois le nid enregistré' : ''}.
+		</p>
 		<div class="ligne">
 			<div>
 				<label for="arbre">Arbre porteur</label>
