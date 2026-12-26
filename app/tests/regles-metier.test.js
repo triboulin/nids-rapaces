@@ -221,6 +221,7 @@ describe('filtres des nids', () => {
 	const ctx = { controlesParNid: new Map([['A_x_01', [obs({ nidId: 'A_x_01', annee: 2026, indiceRepro: 16 })]]]), config };
 	const f = (x) => filtrerNids(nids, { etat: 'actifs', ...x }, { ...ctx, annee: 2026 }).map((r) => r.nid.code);
 	it('masque les nids disparus par défaut', () => expect(f({})).toEqual(['A_x_01', 'C_x_01']));
+	it('montre les disparus et archivés à la demande', () => expect(f({ etat: 'inactifs' })).toEqual(['B_x_01']));
 	it('recherche plein texte sans accents', () => expect(f({ q: 'sommiere' })).toEqual(['A_x_01']));
 	it('espèce inconnue', () => expect(f({ etat: 'tous', espece: '__inconnue' })).toEqual(['B_x_01']));
 	it('une espèce déjà vue suffit, même si une autre a suivi', () => {

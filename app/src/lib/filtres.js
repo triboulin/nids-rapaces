@@ -43,7 +43,8 @@ export function filtrerNids(nids, f, { controlesParNid, config, annee = new Date
 	const res = [];
 	for (const n of nids) {
 		if (f.etat === 'actifs' && !estActif(n)) continue;
-		if (f.etat && f.etat !== 'actifs' && f.etat !== 'tous' && n.etat !== f.etat) continue;
+		if (f.etat === 'inactifs' && estActif(n)) continue;
+		if (f.etat && !['actifs', 'inactifs', 'tous'].includes(f.etat) && n.etat !== f.etat) continue;
 		if (f.commune && n.commune !== f.commune) continue;
 		if (f.statut && n.statutBoisement !== f.statut) continue;
 		if (f.decouvreur && !(n.decouvreurs || []).includes(f.decouvreur)) continue;

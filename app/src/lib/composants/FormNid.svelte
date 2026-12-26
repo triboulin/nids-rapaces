@@ -176,7 +176,7 @@
 		</div>
 		<div class="ligne">
 			<div>
-				<label for="bois">Boisement</label>
+				<label for="bois">Nom du boisement</label>
 				<input id="bois" type="text" list="liste-bois" bind:value={f.boisement} autocomplete="off" />
 				<datalist id="liste-bois">{#each boisements as b (b)}<option value={b}></option>{/each}</datalist>
 			</div>

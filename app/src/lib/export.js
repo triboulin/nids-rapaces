@@ -60,7 +60,7 @@ export async function exporterExcel() {
 				Code: n.code,
 				Commune: n.commune,
 				'Lieu-dit': n.lieuDit,
-				Boisement: n.boisement,
+				'Nom du boisement': n.boisement,
 				'Statut du boisement': STATUTS_BOISEMENT[n.statutBoisement] ?? null,
 				Parcelle: n.parcelle
 			};
@@ -110,7 +110,8 @@ export async function exporterExcel() {
 			Date: date(o.date),
 			Année: o.annee,
 			Commune: n?.commune ?? null,
-			Boisement: n?.boisement ?? null,
+			'Nom du boisement': n?.boisement ?? null,
+			'Statut du boisement': STATUTS_BOISEMENT[n?.statutBoisement] ?? null,
 			'Espèce observée': o.espece,
 			Observateurs: (o.observateurs || []).join(', '),
 			'Saisi par': saisiPar(o),

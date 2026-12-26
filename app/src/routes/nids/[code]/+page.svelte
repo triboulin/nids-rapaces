@@ -205,7 +205,8 @@
 			{/if}
 			<dt>Commune</dt><dd>{nid.commune || '—'}</dd>
 			<dt>Lieu-dit</dt><dd>{nid.lieuDit || '—'}</dd>
-			<dt>Boisement</dt><dd>{nid.boisement || '—'} {nid.statutBoisement ? `(${STATUTS_BOISEMENT[nid.statutBoisement]})` : ''}</dd>
+			<dt>Nom du boisement</dt><dd>{nid.boisement || '—'}</dd>
+			<dt>Statut du boisement</dt><dd>{STATUTS_BOISEMENT[nid.statutBoisement] || '—'}</dd>
 			<dt>Parcelle</dt><dd>{nid.parcelle || '—'}</dd>
 			<dt>Arbre porteur</dt><dd>{essence || '—'}</dd>
 			<dt>Taille du nid</dt><dd>{TAILLES[nid.taille] || '—'}</dd>

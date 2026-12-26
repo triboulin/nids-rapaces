@@ -2,6 +2,7 @@
 	import { donnees } from '#lib/donnees.svelte.js';
 	import { ETATS, STATUTS_BOISEMENT } from '#lib/constantes.js';
 	import { valeursDistinctes, FILTRES_VIDES } from '#lib/filtres.js';
+	import { estActif } from '#lib/regles.js';
 	import { saison } from '#lib/saison.svelte.js';
 
 	let { filtres = $bindable(), avecTri = true } = $props();
@@ -12,6 +13,7 @@
 		Object.entries(filtres).filter(([k, v]) => k !== 'q' && k !== 'tri' && v && v !== FILTRES_VIDES[k]).length
 	);
 	let ouvert = $state(false);
+	const nbInactifs = $derived(donnees.nids.filter((n) => !estActif(n)).length);
 </script>
 
 <div class="recherche">
@@ -20,6 +22,18 @@
 		Filtres{nbActifs ? ` (${nbActifs})` : ''}
 	</button>
 </div>
+
+{#if nbInactifs && filtres.etat === 'actifs'}
+	<p class="discret inactifs">
+		{nbInactifs} nid{nbInactifs > 1 ? 's' : ''} disparu{nbInactifs > 1 ? 's' : ''} ou archivé{nbInactifs > 1 ? 's' : ''} masqué{nbInactifs > 1 ? 's' : ''}
+		<button class="lien" onclick={() => (filtres.etat = 'inactifs')}>Voir</button>
+	</p>
+{:else if filtres.etat === 'inactifs'}
+	<p class="discret inactifs">
+		Nids disparus ou archivés
+		<button class="lien" onclick={() => (filtres.etat = 'actifs')}>Revenir aux nids suivis</button>
+	</p>
+{/if}
 
 {#if ouvert}
 	<div class="bloc filtres">
@@ -35,7 +49,8 @@
 			<label for="f-etat">État du nid</label>
 			<select id="f-etat" bind:value={filtres.etat}>
 				<option value="actifs">En place ou à rechercher</option>
-				<option value="tous">Tous (y compris disparus)</option>
+				<option value="inactifs">Disparus ou archivés</option>
+				<option value="tous">Tous les nids</option>
 				{#each Object.entries(ETATS) as [k, v] (k)}<option value={k}>{v.libelle}</option>{/each}
 			</select>
 		</div>
@@ -104,6 +119,19 @@
 	}
 	.recherche input {
 		flex: 1;
+	}
+	.inactifs {
+		margin: 0 0 0.6rem;
+	}
+	.lien {
+		background: none;
+		border: none;
+		min-height: 0;
+		padding: 0.2rem 0.3rem;
+		color: var(--vert);
+		text-decoration: underline;
+		font: inherit;
+		font-weight: 500;
 	}
 	.reinit {
 		display: flex;
