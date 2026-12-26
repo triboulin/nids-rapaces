@@ -188,7 +188,7 @@ export async function exporterExcel() {
 	const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx', cellDates: true });
 	telechargerFichier(
 		new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
-		`nids-rapaces71_${horodatage()}.xlsx`
+		`nids-rapaces_${horodatage()}.xlsx`
 	);
 	return { nids: lignesNids.length, controles: lignesControles.length };
 }
@@ -212,7 +212,7 @@ export async function sauvegarder() {
 	};
 	telechargerFichier(
 		new Blob([JSON.stringify(dump, null, 1)], { type: 'application/json' }),
-		`sauvegarde-nids-rapaces71_${horodatage()}.json`
+		`sauvegarde-nids-rapaces_${horodatage()}.json`
 	);
 	return Object.fromEntries(Object.entries(collections).map(([k, v]) => [k, Object.keys(v).length]));
 }

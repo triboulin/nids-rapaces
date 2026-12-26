@@ -104,7 +104,7 @@
 	<Activation />
 {:else}
 	<header class="haut">
-		<a class="nom-appli" href="/">Nids 71</a>
+		<a class="nom-appli" href="/">Nids rapaces</a>
 		<select class="saison" aria-label="Saison" value={saison.annee} onchange={(e) => saison.choisir(e.currentTarget.value)}>
 			{#each saisons as a (a)}<option value={a}>Saison {a}</option>{/each}
 		</select>

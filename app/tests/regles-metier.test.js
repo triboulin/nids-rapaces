@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { versLambert93, depuisLambert93, distanceM, capDeg, tuilesEmprise, EMPRISE_71 } from '../src/lib/geo.js';
+import { versLambert93, depuisLambert93, distanceM, capDeg, tuilesEmprise, EMPRISE_DEPT } from '../src/lib/geo.js';
 import {
 	alerteDerangement,
 	bilanSaison,
@@ -47,7 +47,7 @@ describe('distances et caps', () => {
 		expect(capDeg(46.5, 4.5, 46.5, 4.6)).toBeCloseTo(90, 0);
 	});
 	it('tuiles du département au zoom 12 : quelques centaines', () => {
-		const n = tuilesEmprise(EMPRISE_71, 12, 12).length;
+		const n = tuilesEmprise(EMPRISE_DEPT, 12, 12).length;
 		expect(n).toBeGreaterThan(300);
 		expect(n).toBeLessThan(600);
 	});

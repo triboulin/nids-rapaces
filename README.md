@@ -1,4 +1,4 @@
-# Suivi des nids — Groupe rapaces 71
+# Suivi des nids — Groupe rapaces
 
 Application web installable (PWA) pour suivre les nids de rapaces du groupe de Saône-et-Loire :
 nids, observations datées, états historisés, carte IGN, synthèse de saison, saisie hors ligne.
@@ -66,7 +66,7 @@ confirmer l'e-mail, saisir son nom. Les invitations suivantes se font depuis Plu
 ```bash
 cd migration
 python3 -m venv .venv && .venv/bin/pip install openpyxl pyproj
-.venv/bin/python migrer.py "LPO_BFC_Grpe_rapaces_71_Fichier_nids.xlsx" sortie
+.venv/bin/python migrer.py "fichier_nids.xlsx" sortie
 ```
 
 Produit `sortie/import.json`, `sortie/a_verifier.xlsx` (lignes à corriger) et `sortie/rapport.md`.

@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { donnees } from '#lib/donnees.svelte.js';
 	import { COUCHES, estimationMo, nombreTuilesEnCache, telecharger, tuilesEmprises, viderTuiles } from '#lib/tuiles.js';
-	import { EMPRISE_71, empriseAutour, tuilesEmprise } from '#lib/geo.js';
+	import { EMPRISE_DEPT, empriseAutour, tuilesEmprise } from '#lib/geo.js';
 	import { estActif } from '#lib/regles.js';
 	import { valeursDistinctes } from '#lib/filtres.js';
 	import { notifications } from '#lib/notifications.svelte.js';
@@ -30,7 +30,7 @@
 	);
 
 	const tuiles = $derived.by(() => {
-		if (zone === 'departement') return tuilesEmprise(EMPRISE_71, 8, 12);
+		if (zone === 'departement') return tuilesEmprise(EMPRISE_DEPT, 8, 12);
 		if (zone === 'vue') return vue ? tuilesEmprise(vue.emprise, Math.max(8, vue.zoom - 2), zoomMax) : [];
 		const emprises = nidsZone.map((n) => {
 			const c = donnees.coords.get(n.code);

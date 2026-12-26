@@ -3,7 +3,7 @@
 	import { onMount, onDestroy } from 'svelte';
 	import L from 'leaflet';
 	import { COUCHES, ATTRIBUTION } from '#lib/tuiles.js';
-	import { CENTRE_71 } from '#lib/geo.js';
+	import { CENTRE_DEPT } from '#lib/geo.js';
 
 	let {
 		points = [],
@@ -59,7 +59,7 @@
 		else if (vue) {
 			carte.setView(vue.centre, vue.zoom);
 			dejaAjustee = true;
-		} else carte.setView(CENTRE_71, 9);
+		} else carte.setView(CENTRE_DEPT, 9);
 
 		L.control.layers(fonds, superpositions, { position: 'topright' }).addTo(carte);
 		L.control.scale({ imperial: false }).addTo(carte);

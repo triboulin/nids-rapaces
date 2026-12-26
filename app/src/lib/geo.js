@@ -101,5 +101,5 @@ export function empriseAutour(lat, lon, rayonM) {
 }
 
 // Emprise de la Saône-et-Loire (avec une petite marge)
-export const EMPRISE_71 = { sud: 46.15, nord: 47.16, ouest: 3.62, est: 5.47 };
-export const CENTRE_71 = [46.65, 4.5];
+export const EMPRISE_DEPT = { sud: 46.15, nord: 47.16, ouest: 3.62, est: 5.47 };
+export const CENTRE_DEPT = [46.65, 4.5];
