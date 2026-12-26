@@ -141,7 +141,7 @@
 
 	{#if suivi.especes.length}
 		<h2>Espèces sur les nids occupés</h2>
-		<p class="discret">Nombre de nids où l’espèce a été vue en couple ou avec des jeunes. Un nid peut changer d’espèce d’une saison à l’autre.</p>
+		<p class="discret">Nombre de nids occupés par chaque espèce, avec ou sans jeunes. Un nid peut changer d’espèce d’une saison à l’autre.</p>
 		<div class="defilement-h">
 			<table>
 				<thead>

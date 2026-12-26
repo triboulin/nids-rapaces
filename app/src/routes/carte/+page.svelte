@@ -35,7 +35,7 @@
 		goto(`/carte${versRecherche(filtres)}`, { shallow: true, replace: true });
 	});
 	// Légende repliable (taper dessus) pour libérer la carte ; choix gardé sur l'appareil
-	const COURT = { jeunes: 'Jeunes', couple: 'Couple', autre: 'Autres' };
+	const COURT = { jeunes: 'Jeunes', couple: 'Occupé', autre: 'Autres' };
 	let legende = $state(localStorage.getItem('nids71.legende') !== '0');
 	function basculerLegende() {
 		legende = !legende;

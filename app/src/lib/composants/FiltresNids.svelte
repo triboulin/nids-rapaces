@@ -66,9 +66,9 @@
 				<option value="">Tous</option>
 				<option value="non_controle">Pas encore contrôlé</option>
 				<option value="controle">Contrôlé</option>
-				<option value="occupe">Occupé (couple ou jeunes)</option>
+				<option value="occupe">Occupé (avec ou sans jeunes)</option>
 				<option value="jeunes">Jeunes repérés</option>
-				<option value="couple">Couple repéré (sans jeunes)</option>
+				<option value="couple">Occupé, sans jeunes repérés</option>
 				<option value="autre">Contrôlé, rien repéré</option>
 			</select>
 		</div>

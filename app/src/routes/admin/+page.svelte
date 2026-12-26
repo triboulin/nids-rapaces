@@ -331,7 +331,7 @@
 			<h3 style="margin-top:0">Couleur de la carte selon l’indice de reproduction</h3>
 			<div class="defilement-h">
 				<table>
-					<thead><tr><th>Indice</th><th>Jeunes</th><th>Couple</th><th>Autre</th></tr></thead>
+					<thead><tr><th>Indice</th><th>Jeunes</th><th>Occupé</th><th>Autre</th></tr></thead>
 					<tbody>
 						{#each Object.entries(INDICES) as [k, v] (k)}
 							<tr>

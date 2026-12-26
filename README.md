@@ -22,7 +22,7 @@ Rôles : **lecteur externe** (tout sauf les positions, pas de carte), **particip
 propres données), **administrateur** (tout, comptes, paramètres, sauvegarde et restauration).
 Les règles sont dans `app/firestore.rules` : elles sont appliquées par le serveur, l'interface ne fait que suivre.
 
-Le bilan d'une saison (jeunes repérés / couple repéré / autre) est calculé à partir des observations :
+Le bilan d'une saison (jeunes repérés / nid occupé / autre) est calculé à partir des observations :
 pas de saisie en double. Les seuils sont réglables dans l'administration.
 
 **L'espèce n'est pas une propriété du nid** : un nid peut servir à plusieurs espèces au fil du temps. Elle vient des

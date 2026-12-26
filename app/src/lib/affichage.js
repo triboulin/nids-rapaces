@@ -14,7 +14,7 @@ export function libelleLieu(nid) {
 
 /**
  * Points de carte colorés selon le bilan de l'année :
- * jeunes repérés, couple repéré, ou nid sans indice (plus discret).
+ * jeunes repérés, nid occupé, ou nid sans indice (plus discret).
  */
 export function pointsAnnee({ nids, coords, controlesParNid, config, annee, inactifs = false }) {
 	const res = [];
