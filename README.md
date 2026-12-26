@@ -87,6 +87,8 @@ Pousser un tag commençant par `v` lance les tests puis le déploiement (héberg
 git tag v1.0.0 && git push origin v1.0.0
 ```
 
+Le déploiement est refusé si le commit étiqueté n'est pas sur `main`.
+
 Le workflow (`.github/workflows/deployer.yml`) peut aussi être lancé à la main depuis l'onglet Actions.
 Réglages du dépôt (Settings > Secrets and variables > Actions) :
 

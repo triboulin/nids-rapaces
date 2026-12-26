@@ -31,6 +31,14 @@ jobs:
       VITE_EMULATEURS: '0'
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # Un tag posé sur une autre branche (variante, travail en cours) ne doit jamais partir en ligne
+      - name: Vérifier que la version vient de main
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "::error::Ce commit n'est pas sur main : déploiement refusé"; exit 1; }
 
       - uses: actions/setup-node@v5
         with:
