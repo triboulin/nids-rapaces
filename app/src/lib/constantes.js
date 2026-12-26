@@ -74,7 +74,7 @@ export const INDICES = {
 
 export const CATEGORIES = {
 	// libelle : légende des cartes ; bilan : résultat d'un contrôle ou d'une saison pour un nid
-	jeunes: { libelle: 'Jeunes repérés', bilan: 'Jeunes repérés', couleur: '#2b8a3e' },
+	jeunes: { libelle: 'Jeunes au nid', bilan: 'Jeunes au nid', couleur: '#2b8a3e' },
 	couple: { libelle: 'Nid occupé', bilan: 'Nid occupé', couleur: '#e8590c' },
 	autre: { libelle: 'Contrôlé, non occupé', bilan: 'Contrôlé, non occupé', couleur: '#7048e8' }
 };

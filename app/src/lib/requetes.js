@@ -7,7 +7,7 @@ export const SOURCES = {
 	nids: { nom: 'Nids', aide: 'Chaque nid compte une fois, contrôlé ou non, disparus et archivés compris.' }
 };
 
-const BILANS = { jeunes: 'Avec jeunes', couple: 'Occupé, sans jeunes repérés', autre: 'Contrôlé, non occupé' };
+const BILANS = { jeunes: 'Avec jeunes', couple: 'Occupé, sans jeunes au nid', autre: 'Contrôlé, non occupé' };
 const propre = (s) => s?.toString().trim() || null;
 const tranche = (h) => {
 	if (h == null || h === '') return null;

@@ -82,8 +82,8 @@
 				<option value="non_controle">Pas encore contrôlé</option>
 				<option value="controle">Contrôlé</option>
 				<option value="occupe">Occupé (avec ou sans jeunes)</option>
-				<option value="jeunes">Jeunes repérés</option>
-				<option value="couple">Occupé, sans jeunes repérés</option>
+				<option value="jeunes">Jeunes au nid</option>
+				<option value="couple">Occupé, sans jeunes au nid</option>
 				<option value="autre">Contrôlé, non occupé</option>
 			</select>
 		</div>
