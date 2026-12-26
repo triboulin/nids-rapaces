@@ -34,14 +34,14 @@
 	<h1>Modifier l’observation</h1>
 	<FormObservation initial={obs} nidId={obs.nidId} onvalider={valider} onannuler={() => (edition = false)} />
 {:else}
-	<a class="retour" href="/nids/{encodeURIComponent(obs.nidId)}">‹ {obs.nidId}</a>
+	<a class="retour" href="/nids/{encodeURIComponent(obs.nidId)}">‹ {donnees.codeNid(obs.nidId)}</a>
 	<h1>
 		Observation {obs.date ? `du ${formatDate(obs.date)}` : `${obs.annee} (date inconnue)`}
 		{#if obs._attente}<span class="pastille attente">non envoyé</span>{/if}
 	</h1>
 	<div class="bloc">
 		<dl class="fiche">
-			<dt>Nid</dt><dd><a href="/nids/{encodeURIComponent(obs.nidId)}">{obs.nidId}</a></dd>
+			<dt>Nid</dt><dd><a href="/nids/{encodeURIComponent(obs.nidId)}">{donnees.codeNid(obs.nidId)}</a></dd>
 			<dt>Observateurs</dt><dd>{(obs.observateurs || []).join(', ') || '—'}</dd>
 			<dt>Espèce</dt><dd>{obs.espece || '—'}</dd>
 			<dt>Indice</dt><dd>{obs.indiceRepro ? `${obs.indiceRepro} · ${INDICES[obs.indiceRepro]}` : '—'}</dd>

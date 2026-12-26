@@ -23,6 +23,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@siteping/widget": "0.12.7",
     "firebase": "^13.5.1",
     "leaflet": "^1.9.4",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"

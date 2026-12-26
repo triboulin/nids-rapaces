@@ -42,7 +42,8 @@
 	let nouveauDecouvreur = $state('');
 	let erreur = $state('');
 
-	const codes = $derived(new Set(donnees.nids.map((n) => n.code)));
+	// Codes pris par les autres nids, y compris leur premier code, qui reste leur identifiant après un changement
+	const codes = $derived(new Set(donnees.nids.filter((n) => n.id !== initial?.id).flatMap((n) => [n.code, n.id])));
 	const communes = $derived(valeursDistinctes(donnees.nids, 'commune'));
 	const boisements = $derived(valeursDistinctes(donnees.nids, 'boisement'));
 	const personnes = $derived([...new Set([...donnees.config.personnes, ...valeursDistinctes(donnees.nids, 'decouvreurs')])].sort());
@@ -87,7 +88,7 @@
 		erreur = '';
 		f.code = f.code.trim();
 		if (!/^[A-Za-z0-9_-]{3,40}$/.test(f.code)) return (erreur = 'Code invalide (lettres, chiffres, « _ » uniquement).');
-		if (creation && codes.has(f.code)) return (erreur = `Le code ${f.code} existe déjà.`);
+		if (codes.has(f.code)) return (erreur = `Le code ${f.code} est déjà pris par un nid, ou l’a été.`);
 		if (!f.commune.trim()) return (erreur = 'Indiquez la commune.');
 		if (position && (Math.abs(position.lat) > 90 || Math.abs(position.lon) > 180)) return (erreur = 'Position invalide.');
 		const fiche = {
@@ -190,7 +191,7 @@
 		</div>
 		<label for="code">Code du nid *</label>
 		<div class="ligne">
-			<input id="code" type="text" bind:value={f.code} readonly={!creation || !codeManuel} required
+			<input id="code" type="text" bind:value={f.code} readonly={!codeManuel} required
 				placeholder={creation ? 'Indiquez d’abord la commune' : ''} />
 			{#if creation}
 				<label class="case" style="flex:0 0 auto;margin:0">
@@ -198,7 +199,11 @@
 				</label>
 			{/if}
 		</div>
-		{#if creation}<p class="discret">Proposé automatiquement : COMMUNE_boisement_numéro.</p>{/if}
+		<p class="discret">
+			{creation
+				? 'Proposé automatiquement : COMMUNE_boisement_numéro.'
+				: 'Modifiable : les observations, la position et l’historique restent rattachés au nid.'}
+		</p>
 	</div>
 
 	{#if !creation}{@render blocPosition()}{/if}

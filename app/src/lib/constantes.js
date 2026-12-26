@@ -103,5 +103,5 @@ export const CONFIG_DEFAUT = {
 	periodesSensibles: {}
 };
 
-/** Serveur BugPin qui reçoit les retours des testeurs (dépôt privé triboulin/bugpin) */
-export const ADRESSE_RETOURS = 'https://bugpin.k3s.triboulin.fr';
+/** Serveur qui garde les commentaires des testeurs (dépôt privé triboulin/retours) */
+export const ADRESSE_RETOURS = import.meta.env.VITE_RETOURS || 'https://retours.k3s.triboulin.fr';

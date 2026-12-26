@@ -160,7 +160,7 @@ export function suiviSaisons(nids, observations, config, annees) {
 	const parAnnee = Object.fromEntries(annees.map((a) => [a, { connus: 0, controles: 0, occupes: 0, jeunes: 0 }]));
 	const especes = new Map();
 	for (const nid of nids) {
-		const ctrl = groupes.get(nid.code) || [];
+		const ctrl = groupes.get(nid.id) || [];
 		for (const a of annees) {
 			const b = bilanSaison(nid, ctrl, a, config);
 			const t = parAnnee[a];
@@ -195,7 +195,7 @@ export function nidsNonRevus(nids, observations, anneeCourante, n) {
 	const res = [];
 	for (const nid of nids) {
 		if (!estActif(nid)) continue;
-		const dernier = dernierControle(groupes.get(nid.code) || []);
+		const dernier = dernierControle(groupes.get(nid.id) || []);
 		const derniereAnnee = dernier?.annee ?? null;
 		if (derniereAnnee == null || anneeCourante - derniereAnnee >= n) {
 			res.push({ nid, dernier, derniereAnnee });

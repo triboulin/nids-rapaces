@@ -19,7 +19,7 @@
 		const r = filtrerNids(donnees.nids, filtres, { controlesParNid: donnees.controlesParNid, config: donnees.config, annee: saison.annee });
 		if (filtres.tri !== 'proche' || !maPosition.connue) return r;
 		return r
-			.map((x) => ({ ...x, distance: maPosition.distance(donnees.coords.get(x.nid.code)) }))
+			.map((x) => ({ ...x, distance: maPosition.distance(donnees.coords.get(x.nid.id)) }))
 			.sort((a, b) => a.distance - b.distance);
 	});
 	$effect(() => {
@@ -45,7 +45,7 @@
 	// Tag de la saison, mêmes couleurs que les points de la carte
 	// avec le nombre de petits quand il est connu (jeunes à l'envol, sinon poussins)
 	function tag(nid, annee) {
-		const b = bilanSaison(nid, donnees.controlesParNid.get(nid.code) || [], annee, donnees.config);
+		const b = bilanSaison(nid, donnees.controlesParNid.get(nid.id) || [], annee, donnees.config);
 		if (!b) return null;
 		let texte = libelleBilan(b.categorie, b.vide);
 		if (b.jeunes?.n > 0) texte = texteJeunes(b.jeunes.n, b.jeunes.precision);
@@ -115,15 +115,15 @@
 	{#if afficherCarte && sansPosition > 0}<p class="discret sans-pos">{sansPosition} nid{sansPosition > 1 ? 's' : ''} sans position</p>{/if}
 	{#if afficherCarte}
 		<div class="carte">
-			<Carte {points} hauteur="300px" cleVue={versRecherche(filtres)} onselect={(code) => goto(`/nids/${encodeURIComponent(code)}`)} />
+			<Carte {points} hauteur="300px" cleVue={versRecherche(filtres)} onselect={(id) => goto(`/nids/${encodeURIComponent(id)}`)} />
 		</div>
 	{/if}
 {/if}
 
 <ul class="liste">
-	{#each resultats.slice(0, limite) as { nid, dernier, distance } (nid.code)}
+	{#each resultats.slice(0, limite) as { nid, dernier, distance } (nid.id)}
 		<li>
-			<a href="/nids/{encodeURIComponent(nid.code)}">
+			<a href="/nids/{encodeURIComponent(nid.id)}">
 				<div class="titre">
 					{nid.code}
 					{const t = $derived(tag(nid, saison.annee))}
@@ -132,12 +132,12 @@
 						<span class="pastille" style:color={ETATS[nid.etat]?.couleur}>{ETATS[nid.etat]?.libelle}</span>
 					{/if}
 					{#if nid.aControler}<span class="pastille">à contrôler</span>{/if}
-					{#if nid._attente || donnees.coords.get(nid.code)?._attente}
+					{#if nid._attente || donnees.coords.get(nid.id)?._attente}
 						<span class="pastille attente">non envoyé</span>
 					{/if}
 				</div>
 				<div class="sous">{libelleLieu(nid)}</div>
-				<div class="sous">Dernière espèce : {libelleEspece(nid, donnees.controlesParNid.get(nid.code))}</div>
+				<div class="sous">Dernière espèce : {libelleEspece(nid, donnees.controlesParNid.get(nid.id))}</div>
 				<div class="sous">
 					{dernier ? `Dernière observation : ${formatDate(dernier.date, dernier.annee)}` : 'Aucune observation'}
 					{#if donnees.estParticipant && !nid.aCoordonnees} · sans position{/if}

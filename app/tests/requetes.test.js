@@ -5,9 +5,9 @@ import { croiser, filtrer, lignesDeBase, valeursTriees } from '../src/lib/requet
 const A = 'Autour des palombes';
 const B = 'Buse variable';
 const nids = [
-	{ code: 'N1', etat: 'present', arbre: 'CHEN', hauteurM: 12, decouvreurs: ['X', 'Y'] },
-	{ code: 'N2', etat: 'present', arbre: 'HETR', hauteurM: 8 },
-	{ code: 'N3', etat: 'archive', arbre: null, espece: B }
+	{ id: 'N1', code: 'N1', etat: 'present', arbre: 'CHEN', hauteurM: 12, decouvreurs: ['X', 'Y'] },
+	{ id: 'N2', code: 'N2', etat: 'present', arbre: 'HETR', hauteurM: 8 },
+	{ id: 'N3', code: 'N3', etat: 'archive', arbre: null, espece: B }
 ];
 const o = (nidId, annee, x) => ({ nidId, annee, date: `${annee}-04-01`, ...x });
 const obs = [

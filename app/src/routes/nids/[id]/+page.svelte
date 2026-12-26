@@ -18,10 +18,10 @@
 	import { libelleBilan, libelleEspece, texteJeunes, textePoussins } from '#lib/affichage.js';
 	import Carte from '#lib/composants/Carte.svelte';
 
-	const code = $derived(page.params.code);
-	const nid = $derived(donnees.nidsParCode.get(code));
-	const pos = $derived(donnees.coords.get(code));
-	const controles = $derived(trierParDate(donnees.controlesParNid.get(code) || []));
+	const id = $derived(page.params.id);
+	const nid = $derived(donnees.nidsParId.get(id));
+	const pos = $derived(donnees.coords.get(id));
+	const controles = $derived(trierParDate(donnees.controlesParNid.get(id) || []));
 	const bilans = $derived(
 		anneesSuivies(controles)
 			.map((a) => bilanSaison(nid, controles, a, donnees.config))
@@ -29,7 +29,7 @@
 	);
 	const especes = $derived(especesObservees(controles));
 	const historique = $derived(
-		donnees.etats.filter((e) => e.nidId === code).sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt))
+		donnees.etats.filter((e) => e.nidId === id).sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt))
 	);
 	const l93 = $derived(pos ? versLambert93(pos.lat, pos.lon) : null);
 	const essence = $derived(donnees.config.essences.find((e) => e.code === nid?.arbre)?.nom || nid?.arbre);
@@ -48,7 +48,7 @@
 
 	function validerEtat(e) {
 		e.preventDefault();
-		changerEtat(code, nouvelEtat, commentaireEtat, dateEtat);
+		changerEtat(id, nouvelEtat, commentaireEtat, dateEtat);
 		formEtat = false;
 		notifications.afficher(`État enregistré : ${ETATS[nouvelEtat].libelle}`);
 	}
@@ -60,7 +60,7 @@
 </script>
 
 {#if !nid}
-	<p class="discret">{donnees.chargees ? `Nid « ${code} » introuvable.` : 'Chargement…'}</p>
+	<p class="discret">{donnees.chargees ? `Nid « ${id} » introuvable.` : 'Chargement…'}</p>
 	<a href="/nids">Retour à la liste</a>
 {:else}
 	<a class="retour" href="/nids">‹ Nids</a>
@@ -76,13 +76,13 @@
 
 	{#if donnees.estParticipant}
 		<div class="actions">
-			<a class="bouton" href="/observations/nouvelle?nid={encodeURIComponent(code)}">+ Observation</a>
-			{#if pos}<a class="bouton secondaire" href="/nids/{encodeURIComponent(code)}/guidage">Me guider</a>{/if}
+			<a class="bouton" href="/observations/nouvelle?nid={encodeURIComponent(id)}">+ Observation</a>
+			{#if pos}<a class="bouton secondaire" href="/nids/{encodeURIComponent(id)}/guidage">Me guider</a>{/if}
 		</div>
 		<div class="liens">
 			<button class="lien" onclick={ouvrirEtat}>Changer l’état</button>
 			{#if donnees.peutModifier(nid)}
-				<a href="/nids/{encodeURIComponent(code)}/modifier">Modifier la fiche</a>
+				<a href="/nids/{encodeURIComponent(id)}/modifier">Modifier la fiche</a>
 			{/if}
 		</div>
 	{/if}
@@ -197,6 +197,7 @@
 	<h2>Fiche</h2>
 	<div class="bloc">
 		<dl class="fiche">
+			{#if nid.code !== nid.id}<dt>Ancien code</dt><dd>{nid.id}</dd>{/if}
 			<dt>Espèces observées</dt>
 			<dd>{especes.map((e) => `${e.espece} (${e.annees.join(', ')})`).join(' · ') || '—'}</dd>
 			{#if nid.espece}

@@ -67,7 +67,7 @@ export async function communeDuPoint(lat, lon, { nids, coords }) {
 	}
 	let meilleur = null;
 	for (const n of nids) {
-		const c = coords.get(n.code);
+		const c = coords.get(n.id);
 		if (!c || !n.commune) continue;
 		const d = distanceM(lat, lon, c.lat, c.lon);
 		if (d < 1500 && (!meilleur || d < meilleur.d)) meilleur = { d, nom: n.commune };

@@ -26,7 +26,9 @@ class Donnees {
 	depuisCache = $state(true);
 
 	config = $derived({ ...CONFIG_DEFAUT, ...(this.configDoc || {}) });
-	nidsParCode = $derived(new Map(this.nids.map((n) => [n.code, n])));
+	// L'identifiant d'un nid (son premier code) ne change jamais : contrôles, position et historique y sont rattachés.
+	// Le code affiché, lui, peut être modifié.
+	nidsParId = $derived(new Map(this.nids.map((n) => [n.id, n])));
 	controlesParNid = $derived(parNid(this.observations));
 	role = $derived(this.profil?.role ?? null);
 	estParticipant = $derived(this.role === 'participant' || this.role === 'admin');
@@ -37,6 +39,10 @@ class Donnees {
 			this.observations.filter((o) => o._attente).length +
 			[...this.coords.values()].filter((c) => c._attente).length
 	);
+
+	codeNid(id) {
+		return this.nidsParId.get(id)?.code ?? id;
+	}
 
 	#desabonnements = [];
 	#ouvertureNotee = false;

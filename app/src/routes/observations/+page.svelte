@@ -34,7 +34,7 @@
 		const uid = donnees.utilisateur?.uid;
 		return donnees.observations
 			.filter((o) => {
-				const n = donnees.nidsParCode.get(o.nidId);
+				const n = donnees.nidsParId.get(o.nidId);
 				if (!f.toutes && o.annee !== saison.annee) return false;
 				if (f.du && (!o.date || o.date < f.du)) return false;
 				if (f.au && (!o.date || o.date > f.au)) return false;
@@ -44,12 +44,12 @@
 				if (f.bilan && categorieControle(o, donnees.config) !== f.bilan) return false;
 				if (f.miennes && o.createdBy !== uid) return false;
 				if (q) {
-					const t = norm([o.nidId, o.remarque, o.espece, n?.commune, n?.boisement, ...(o.observateurs || [])].join(' '));
+					const t = norm([n?.code ?? o.nidId, o.remarque, o.espece, n?.commune, n?.boisement, ...(o.observateurs || [])].join(' '));
 					if (!q.split(/\s+/).every((m) => t.includes(m))) return false;
 				}
 				return true;
 			})
-			.sort((a, b) => cleDate(b).localeCompare(cleDate(a)) || a.nidId.localeCompare(b.nidId));
+			.sort((a, b) => cleDate(b).localeCompare(cleDate(a)) || donnees.codeNid(a.nidId).localeCompare(donnees.codeNid(b.nidId)));
 	});
 
 	$effect(() => {
@@ -127,7 +127,7 @@
 			<a href="/observations/{o.id}">
 				<div class="titre">
 					<span class="point" style:background={CATEGORIES[cat].couleur}></span>
-					{o.nidId}
+					{donnees.codeNid(o.nidId)}
 					<span class="discret">{formatDate(o.date, o.annee)}</span>
 					{#if o._attente}<span class="pastille attente">non envoyé</span>{/if}
 				</div>

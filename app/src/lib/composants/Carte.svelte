@@ -1,5 +1,5 @@
 <script>
-	// Carte Leaflet sur fonds IGN. Les points sont des cercles colorés ; clic → onselect(code).
+	// Carte Leaflet sur fonds IGN. Les points sont des cercles colorés ; clic → onselect(id).
 	import { onMount, onDestroy } from 'svelte';
 	import L from 'leaflet';
 	import { COUCHES, ATTRIBUTION } from '#lib/tuiles.js';
@@ -130,12 +130,12 @@
 					lien.className = 'petit';
 					lien.style.marginTop = '6px';
 					lien.textContent = libelleSelection;
-					lien.onclick = () => onselect(p.code);
+					lien.onclick = () => onselect(p.id);
 					contenu.append(document.createElement('br'), lien);
 				}
 				m.bindPopup(contenu);
 			} else if (onselect) {
-				m.on('click', () => onselect(p.code));
+				m.on('click', () => onselect(p.id));
 			}
 			calque.addLayer(m);
 		}

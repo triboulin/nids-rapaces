@@ -18,9 +18,9 @@ function nettoyer(obj) {
 	return r;
 }
 
-function entreeEtat(code, etat, commentaire, date) {
+function entreeEtat(nidId, etat, commentaire, date) {
 	return {
-		nidId: code,
+		nidId,
 		etat,
 		date: date || aujourdhui(),
 		commentaire: commentaire || null,
@@ -30,7 +30,7 @@ function entreeEtat(code, etat, commentaire, date) {
 	};
 }
 
-/** Création d'un nid (fiche + coordonnées + état initial) */
+/** Création d'un nid (fiche + coordonnées + état initial) ; son premier code devient son identifiant définitif */
 export function creerNid(fiche, position) {
 	const b = writeBatch(db);
 	const code = fiche.code;
@@ -53,11 +53,11 @@ export function creerNid(fiche, position) {
 }
 
 /** Modification de la fiche (et éventuellement de la position) par son auteur ou un admin */
-export function modifierNid(code, fiche, position, positionExistante) {
+export function modifierNid(id, fiche, position, positionExistante) {
 	const b = writeBatch(db);
-	const { code: _c, createdBy, saisiPar, auteurImport, createdAt, etat, etatDate, etatCommentaire, updatedAt, updatedBy, ...reste } =
+	const { createdBy, saisiPar, auteurImport, createdAt, etat, etatDate, etatCommentaire, updatedAt, updatedBy, ...reste } =
 		nettoyer(fiche);
-	b.update(doc(db, 'nids', code), {
+	b.update(doc(db, 'nids', id), {
 		...reste,
 		aCoordonnees: Boolean(position) || Boolean(positionExistante),
 		updatedAt: maintenant(),
@@ -65,26 +65,26 @@ export function modifierNid(code, fiche, position, positionExistante) {
 	});
 	if (position) {
 		if (positionExistante) {
-			b.update(doc(db, 'coords', code), { ...position, updatedAt: maintenant() });
+			b.update(doc(db, 'coords', id), { ...position, updatedAt: maintenant() });
 		} else {
-			b.set(doc(db, 'coords', code), { ...position, createdBy: fiche.createdBy ?? uid(), updatedAt: maintenant() });
+			b.set(doc(db, 'coords', id), { ...position, createdBy: fiche.createdBy ?? uid(), updatedAt: maintenant() });
 		}
 	}
-	return attente.suivre(b.commit(), `Modification du nid ${code}`, position ? 2 : 1);
+	return attente.suivre(b.commit(), `Modification du nid ${fiche.code}`, position ? 2 : 1);
 }
 
 /** Changement d'état : ouvert à tous les participants, historisé */
-export function changerEtat(code, etat, commentaire, date) {
+export function changerEtat(id, etat, commentaire, date) {
 	const b = writeBatch(db);
-	b.update(doc(db, 'nids', code), {
+	b.update(doc(db, 'nids', id), {
 		etat,
 		etatDate: date || aujourdhui(),
 		etatCommentaire: commentaire || null,
 		updatedAt: maintenant(),
 		updatedBy: uid()
 	});
-	b.set(doc(collection(db, 'etats')), entreeEtat(code, etat, commentaire, date));
-	return attente.suivre(b.commit(), `État du nid ${code}`, 2);
+	b.set(doc(collection(db, 'etats')), entreeEtat(id, etat, commentaire, date));
+	return attente.suivre(b.commit(), `État du nid ${donnees.codeNid(id)}`, 2);
 }
 
 /** Ajout d'un contrôle, avec changement d'état du nid en option */
@@ -110,7 +110,7 @@ export function ajouterControle(obs, nouvelEtat) {
 		});
 		b.set(doc(collection(db, 'etats')), entreeEtat(obs.nidId, nouvelEtat.etat, nouvelEtat.commentaire, obs.date));
 	}
-	attente.suivre(b.commit(), `Contrôle du nid ${obs.nidId}`, nouvelEtat ? 3 : 1);
+	attente.suivre(b.commit(), `Contrôle du nid ${donnees.codeNid(obs.nidId)}`, nouvelEtat ? 3 : 1);
 	return ref.id;
 }
 
@@ -118,13 +118,13 @@ export function modifierControle(id, obs) {
 	const b = writeBatch(db);
 	const { createdBy, saisiPar, auteurImport, createdAt, updatedAt, updatedBy, ...reste } = nettoyer(obs);
 	b.update(doc(db, 'observations', id), { ...reste, updatedAt: maintenant(), updatedBy: uid() });
-	return attente.suivre(b.commit(), `Modification d'un contrôle du nid ${obs.nidId}`);
+	return attente.suivre(b.commit(), `Modification d'un contrôle du nid ${donnees.codeNid(obs.nidId)}`);
 }
 
 export function supprimerControle(id, nidId) {
 	const b = writeBatch(db);
 	b.delete(doc(db, 'observations', id));
-	return attente.suivre(b.commit(), `Suppression d'un contrôle du nid ${nidId}`);
+	return attente.suivre(b.commit(), `Suppression d'un contrôle du nid ${donnees.codeNid(nidId)}`);
 }
 
 export { deleteField };

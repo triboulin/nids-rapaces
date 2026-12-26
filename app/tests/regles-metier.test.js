@@ -9,6 +9,7 @@ import {
 	derniereOccupation,
 	especesObservees,
 	nidsNonRevus,
+	parNid,
 	proposerCode,
 	suiviSaisons
 } from '../src/lib/regles.js';
@@ -55,7 +56,7 @@ describe('distances et caps', () => {
 	});
 });
 
-const nid = { code: 'AUXY_mar_01', espece: 'Autour des palombes', etat: 'present' };
+const nid = { id: 'AUXY_mar_01', code: 'AUXY_mar_01', espece: 'Autour des palombes', etat: 'present' };
 const obs = (o) => ({ nidId: 'AUXY_mar_01', annee: 2025, date: '2025-04-01', ...o });
 
 describe('catégories et bilans', () => {
@@ -103,7 +104,7 @@ describe('espèce : portée par les observations, pas par le nid', () => {
 	});
 	it('sans observation : valeur du fichier d’origine, signalée ; sinon rien', () => {
 		expect(derniereEspece(nid, [])).toMatchObject({ espece: 'Autour des palombes', origine: true });
-		expect(derniereEspece({ code: 'X' }, [])).toBeNull();
+		expect(derniereEspece({ id: 'X', code: 'X' }, [])).toBeNull();
 	});
 	it('liste les espèces successives', () => {
 		expect(especesObservees(ctrl)).toEqual([
@@ -120,10 +121,10 @@ describe('espèce : portée par les observations, pas par le nid', () => {
 
 describe('points de la carte', () => {
 	it('distingue occupé, contrôlé non occupé et non contrôlé', () => {
-		const nids = ['A', 'B', 'C', 'D'].map((code) => ({ code, etat: 'present' }));
+		const nids = ['A', 'B', 'C', 'D'].map((code) => ({ id: code, code, etat: 'present' }));
 		const points = pointsAnnee({
 			nids,
-			coords: new Map(nids.map((n) => [n.code, { lat: 46, lon: 4 }])),
+			coords: new Map(nids.map((n) => [n.id, { lat: 46, lon: 4 }])),
 			controlesParNid: new Map([
 				['A', [obs({ nidId: 'A', indiceRepro: 15 })]],
 				['B', [obs({ nidId: 'B', nonOccupe: true })]],
@@ -132,7 +133,7 @@ describe('points de la carte', () => {
 			config,
 			annee: 2025
 		});
-		const p = Object.fromEntries(points.map((x) => [x.code, x]));
+		const p = Object.fromEntries(points.map((x) => [x.id, x]));
 		expect([p.A.categorie, p.B.categorie, p.C.categorie, p.D.categorie]).toEqual(['couple', 'autre', 'autre', 'non_controle']);
 		expect(p.B.sousTitre).toContain('non occupé');
 		expect(p.C.sousTitre).toContain('sans indice');
@@ -156,12 +157,12 @@ describe('dernières observations saisies', () => {
 
 describe('suivi par saison', () => {
 	const nids = [
-		{ code: 'A', etat: 'present', anneeDecouverte: 2024 },
-		{ code: 'B', etat: 'present', espece: 'Autour des palombes' },
-		{ code: 'C', etat: 'present' },
-		{ code: 'D', etat: 'present', anneeDecouverte: 2025 },
-		{ code: 'E', etat: 'disparu', saisiPar: 'X', etatDate: '2024-06-01', createdAt: '2023-01-01T10:00' },
-		{ code: 'F', etat: 'archive', etatDate: '2026-12-20', createdAt: '2026-12-20T10:00' }
+		{ id: 'A', code: 'A', etat: 'present', anneeDecouverte: 2024 },
+		{ id: 'B', code: 'B', etat: 'present', espece: 'Autour des palombes' },
+		{ id: 'C', code: 'C', etat: 'present' },
+		{ id: 'D', code: 'D', etat: 'present', anneeDecouverte: 2025 },
+		{ id: 'E', code: 'E', etat: 'disparu', saisiPar: 'X', etatDate: '2024-06-01', createdAt: '2023-01-01T10:00' },
+		{ id: 'F', code: 'F', etat: 'archive', etatDate: '2026-12-20', createdAt: '2026-12-20T10:00' }
 	];
 	const o = [
 		{ nidId: 'A', annee: 2025, date: '2025-04-01', indiceRepro: 15, espece: 'Autour des palombes' },
@@ -186,10 +187,10 @@ describe('suivi par saison', () => {
 describe('nids non revus', () => {
 	it('liste les nids actifs sans contrôle depuis n saisons, pas les disparus', () => {
 		const nids = [
-			{ code: 'A', etat: 'present' },
-			{ code: 'B', etat: 'present' },
-			{ code: 'C', etat: 'disparu' },
-			{ code: 'D', etat: 'present' }
+			{ id: 'A', code: 'A', etat: 'present' },
+			{ id: 'B', code: 'B', etat: 'present' },
+			{ id: 'C', code: 'C', etat: 'disparu' },
+			{ id: 'D', code: 'D', etat: 'present' }
 		];
 		const o = [
 			{ nidId: 'A', annee: 2026 },
@@ -227,6 +228,16 @@ describe('alerte de dérangement', () => {
 	});
 });
 
+describe('code de nid modifié', () => {
+	const renomme = { id: 'AUXY_mar_01', code: 'SULLY_mar_04', etat: 'present', commune: 'SULLY' };
+	const controlesParNid = parNid([obs({ indiceRepro: 16 })]);
+	it('garde ses contrôles et sa position, et se retrouve par ses deux codes', () => {
+		const [p] = pointsAnnee({ nids: [renomme], coords: new Map([['AUXY_mar_01', { lat: 46, lon: 4 }]]), controlesParNid, config, annee: 2025 });
+		expect(p).toMatchObject({ id: 'AUXY_mar_01', titre: 'SULLY_mar_04', categorie: 'jeunes' });
+		for (const q of ['sully_mar', 'auxy_mar_01']) expect(filtrerNids([renomme], { etat: 'actifs', q }, { controlesParNid, config, annee: 2025 })).toHaveLength(1);
+	});
+});
+
 describe('code de nid proposé', () => {
 	it('COMMUNE_boisement_numéro, premier numéro libre', () => {
 		expect(proposerCode('AUXY', 'Bois de Marboux', new Set(['AUXY_mar_01']))).toBe('AUXY_mar_02');
@@ -237,9 +248,9 @@ describe('code de nid proposé', () => {
 
 describe('filtres des nids', () => {
 	const nids = [
-		{ code: 'A_x_01', commune: 'AUXY', espece: 'Autour des palombes', etat: 'present', remarque: 'près de la sommière' },
-		{ code: 'B_x_01', commune: 'SULLY', espece: null, etat: 'disparu' },
-		{ code: 'C_x_01', commune: 'AUXY', espece: 'Buse variable', etat: 'present', aControler: true }
+		{ id: 'A_x_01', code: 'A_x_01', commune: 'AUXY', espece: 'Autour des palombes', etat: 'present', remarque: 'près de la sommière' },
+		{ id: 'B_x_01', code: 'B_x_01', commune: 'SULLY', espece: null, etat: 'disparu' },
+		{ id: 'C_x_01', code: 'C_x_01', commune: 'AUXY', espece: 'Buse variable', etat: 'present', aControler: true }
 	];
 	const ctx = { controlesParNid: new Map([['A_x_01', [obs({ nidId: 'A_x_01', annee: 2026, indiceRepro: 16 })]]]), config };
 	const f = (x) => filtrerNids(nids, { etat: 'actifs', ...x }, { ...ctx, annee: 2026 }).map((r) => r.nid.code);

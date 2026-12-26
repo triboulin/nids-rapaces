@@ -109,8 +109,9 @@ describe('nids', () => {
 		await updateDoc(doc(bob, 'nids', 'ALICE_bo_01'), { etat: 'degrade', etatDate: '2026-04-01', updatedBy: 'bob' });
 		await refuse(updateDoc(doc(bob, 'nids', 'ALICE_bo_01'), { commune: 'SULLY' }));
 	});
-	it('l’auteur modifie sa fiche, mais pas son code ni son auteur', async () => {
-		await updateDoc(doc(alice, 'nids', 'ALICE_bo_01'), { commune: 'SULLY' });
+	it('l’auteur modifie sa fiche et son code, mais pas son auteur ; un autre participant non', async () => {
+		await updateDoc(doc(alice, 'nids', 'ALICE_bo_01'), { commune: 'SULLY', code: 'SULLY_bo_01' });
+		await refuse(updateDoc(doc(bob, 'nids', 'ALICE_bo_01'), { code: 'BOB_bo_09' }));
 		await refuse(updateDoc(doc(alice, 'nids', 'ALICE_bo_01'), { createdBy: 'bob' }));
 	});
 	it('personne ne déplace le nid d’un autre ; l’auteur et l’admin oui', async () => {

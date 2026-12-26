@@ -1,64 +1,81 @@
 <script>
-	// Bouton « Signaler » des testeurs (BugPin, hébergé sur le homelab). Rien n'est chargé pour les autres membres :
-	// la clé est dans config/retours, que les règles d'accès ne laissent lire qu'aux testeurs et aux administrateurs.
-	import { doc, getDoc } from 'firebase/firestore';
-	import { db } from '#lib/firebase.js';
+	// Commentaires épinglés des testeurs (SitePing, serveur privé triboulin/retours). Rien n'est chargé pour les autres
+	// membres ; le serveur vérifie de son côté le droit « testeur » avec le jeton de connexion de la personne.
 	import { donnees } from '#lib/donnees.svelte.js';
-	import { usage } from '#lib/usage.js';
+	import { auth } from '#lib/firebase.js';
+	import { ADRESSE_RETOURS } from '#lib/constantes.js';
 
 	const testeur = $derived(donnees.profil?.testeur === true);
-	let charge = false;
+	const nom = $derived(donnees.profil?.nom || 'Testeur');
+	const email = $derived(donnees.profil?.email || '');
+	const admin = $derived(donnees.estAdmin);
 
-	async function charger() {
-		if (charge || !navigator.onLine) return;
-		charge = true;
+	// Le bouton se place en bas à droite, sur la barre d'onglets : on le remonte au-dessus
+	const STYLE = `.sp-fab--bottom-right, .sp-radial--bottom-right {
+		bottom: calc(var(--nav-h) + 1rem + env(safe-area-inset-bottom)) !important;
+		right: 0.9rem !important;
+	}`;
+
+	/** Lance le widget en ajoutant notre style à son contenu isolé, inaccessible une fois créé */
+	function lancer(initSiteping, options) {
+		const origine = Element.prototype.attachShadow;
+		Element.prototype.attachShadow = function (o) {
+			const racine = origine.call(this, o);
+			if (this.localName === 'siteping-widget') {
+				const style = document.createElement('style');
+				style.textContent = STYLE;
+				racine.append(style);
+			}
+			return racine;
+		};
 		try {
-			const s = await getDoc(doc(db, 'config', 'retours'));
-			usage.ajouter('lectures');
-			const { adresse, cle } = s.data() ?? {};
-			if (!adresse || !cle) return void (charge = false);
-			const script = document.createElement('script');
-			script.src = `${adresse}/widget.js`;
-			script.dataset.apiKey = cle;
-			script.dataset.language = 'fr';
-			script.dataset.reporterName = donnees.profil.nom || '';
-			script.dataset.reporterEmail = donnees.profil.email || '';
-			// service indisponible : l'appli continue sans, nouvel essai au retour du réseau
-			script.onerror = () => {
-				script.remove();
-				charge = false;
-			};
-			document.body.append(script);
-		} catch (e) {
-			charge = false;
-			console.warn('Bouton de retours indisponible', e);
+			return initSiteping(options);
+		} finally {
+			Element.prototype.attachShadow = origine;
 		}
-	}
-
-	// Le bouton de BugPin se place en bas à droite, sur la barre d'onglets : on le remonte au-dessus
-	function remonter() {
-		const racine = document.getElementById('bugpin-widget')?.shadowRoot;
-		if (!racine) return false;
-		const style = document.createElement('style');
-		style.textContent =
-			// et on le masque quand la fenêtre est ouverte : il recouvrirait « Envoyer » sur un téléphone
-			'#bugpin-root:has([role="dialog"]) .fixed.bottom-5.right-5 { display: none; } ' +
-			'.fixed.bottom-5.right-5 { bottom: calc(var(--nav-h) + 1.6rem + env(safe-area-inset-bottom)) !important; right: 0.8rem !important; }';
-		racine.append(style);
-		return true;
 	}
 
 	$effect(() => {
 		if (!testeur) return;
+		const identity = { name: nom, email };
+		const estAdmin = admin;
+		let widget = null;
+		let arrete = false;
+		let enCours = false;
+
+		async function charger() {
+			if (widget || enCours || !navigator.onLine) return;
+			enCours = true;
+			try {
+				const { initSiteping } = await import('@siteping/widget');
+				if (arrete) return;
+				widget = lancer(initSiteping, {
+					endpoint: `${ADRESSE_RETOURS}/api/siteping`,
+					projectName: 'nids-rapaces',
+					headers: async () => ({ Authorization: `Bearer ${await auth.currentUser?.getIdToken()}` }),
+					identity,
+					locale: 'fr',
+					accentColor: '#2f4f3a',
+					forceShow: true,
+					enableRightClickComment: true,
+					// un administrateur trie l'ensemble, un testeur commente la page qu'il regarde
+					defaultPanelScope: estAdmin ? 'all' : 'page',
+					onError: (e) => console.warn('Commentaires des testeurs', e)
+				});
+			} catch (e) {
+				// appli utilisable sans : nouvel essai au retour du réseau
+				console.warn('Commentaires des testeurs indisponibles', e);
+			} finally {
+				enCours = false;
+			}
+		}
 		charger();
 		addEventListener('online', charger);
-		const obs = new MutationObserver(() => remonter() && obs.disconnect());
-		obs.observe(document.body, { childList: true });
 		return () => {
+			arrete = true;
 			removeEventListener('online', charger);
-			obs.disconnect();
-			// droit retiré pendant l'utilisation : le bouton disparaît tout de suite
-			document.getElementById('bugpin-widget')?.remove();
+			// droit retiré ou déconnexion : tout disparaît aussitôt
+			widget?.destroy();
 		};
 	});
 </script>

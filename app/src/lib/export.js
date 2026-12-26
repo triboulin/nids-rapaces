@@ -52,19 +52,19 @@ function horodatage() {
  */
 export async function exporterExcel(selection = null) {
 	const XLSX = await import('xlsx');
-	const codes = selection && new Set(selection.nids.map((n) => n.code));
-	const garder = (liste) => (codes ? liste.filter((x) => codes.has(x.nidId)) : liste);
+	const ids = selection && new Set(selection.nids.map((n) => n.id));
+	const garder = (liste) => (ids ? liste.filter((x) => ids.has(x.nidId)) : liste);
 	const nids = selection?.nids ?? [...donnees.nids].sort((a, b) => a.code.localeCompare(b.code));
 	const observations = garder(donnees.observations);
 	const etats = garder(donnees.etats);
-	const { coords, config, controlesParNid, nidsParCode, estParticipant } = donnees;
+	const { coords, config, controlesParNid, nidsParId, estParticipant } = donnees;
 	const essences = new Map(config.essences.map((e) => [e.code, e.nom]));
 
 	const lignesNids = nids.map((n) => {
-		const ctrl = controlesParNid.get(n.code) || [];
+		const ctrl = controlesParNid.get(n.id) || [];
 		const dernier = dernierControle(ctrl);
 		const esp = derniereEspece(n, ctrl);
-		const c = coords.get(n.code);
+		const c = coords.get(n.id);
 		const l93 = c ? versLambert93(c.lat, c.lon) : null;
 		const ligne = {
 			Code: n.code,
@@ -114,9 +114,9 @@ export async function exporterExcel(selection = null) {
 	});
 
 	const lignesControles = trierParDate(observations, false).map((o) => {
-		const n = nidsParCode.get(o.nidId);
+		const n = nidsParId.get(o.nidId);
 		return {
-			Nid: o.nidId,
+			Nid: donnees.codeNid(o.nidId),
 			Date: date(o.date),
 			Année: o.annee,
 			Commune: n?.commune ?? null,
@@ -140,7 +140,7 @@ export async function exporterExcel(selection = null) {
 	const annees = anneesSuivies(observations);
 	const lignesSaisons = [];
 	for (const n of nids) {
-		const ctrl = controlesParNid.get(n.code) || [];
+		const ctrl = controlesParNid.get(n.id) || [];
 		for (const a of annees) {
 			const b = bilanSaison(n, ctrl, a, config);
 			if (!b) continue;
@@ -164,7 +164,7 @@ export async function exporterExcel(selection = null) {
 	const lignesEtats = [...etats]
 		.sort((a, b) => (a.nidId + a.date).localeCompare(b.nidId + b.date))
 		.map((e) => ({
-			Nid: e.nidId,
+			Nid: donnees.codeNid(e.nidId),
 			Date: date(e.date),
 			État: ETATS[e.etat]?.libelle ?? e.etat,
 			Commentaire: e.commentaire,

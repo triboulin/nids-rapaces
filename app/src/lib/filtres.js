@@ -76,7 +76,7 @@ export function filtrerNids(nids, f, { controlesParNid, config, annee = new Date
 		if (f.statut && n.statutBoisement !== f.statut) continue;
 		if (f.decouvreur && !(n.decouvreurs || []).includes(f.decouvreur)) continue;
 		if (f.aControler === '1' && !n.aControler) continue;
-		const ctrl = controlesParNid.get(n.code) || [];
+		const ctrl = controlesParNid.get(n.id) || [];
 		// un nid peut avoir servi à plusieurs espèces : il suffit que l'une d'elles corresponde
 		const especes = especesConnues(n, ctrl);
 		if (f.espece === '__inconnue' ? especes.length : f.espece && !especes.includes(f.espece)) continue;
@@ -89,7 +89,7 @@ export function filtrerNids(nids, f, { controlesParNid, config, annee = new Date
 		}
 		if (q) {
 			const texte = norm(
-				[n.code, n.commune, n.lieuDit, n.boisement, n.remarque, ...especes, ...(n.decouvreurs || [])].join(' ')
+				[n.code, n.id, n.commune, n.lieuDit, n.boisement, n.remarque, ...especes, ...(n.decouvreurs || [])].join(' ')
 			);
 			if (!q.split(/\s+/).every((mot) => texte.includes(mot))) continue;
 		}

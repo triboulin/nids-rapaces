@@ -6,8 +6,9 @@
 	import { capDeg, distanceM, formatDistance, pointCardinal } from '#lib/geo.js';
 	import Carte from '#lib/composants/Carte.svelte';
 
-	const code = $derived(page.params.code);
-	const cible = $derived(donnees.coords.get(code));
+	const id = $derived(page.params.id);
+	const code = $derived(donnees.codeNid(id));
+	const cible = $derived(donnees.coords.get(id));
 
 	let moi = $state(null);
 	let cap = $state(null); // orientation du téléphone (0 = nord)
@@ -75,7 +76,7 @@
 	);
 </script>
 
-<a class="retour" href="/nids/{encodeURIComponent(code)}">‹ {code}</a>
+<a class="retour" href="/nids/{encodeURIComponent(id)}">‹ {code}</a>
 <h1>Vers {code}</h1>
 
 {#if !cible}

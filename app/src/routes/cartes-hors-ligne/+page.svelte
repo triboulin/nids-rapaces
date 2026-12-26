@@ -24,7 +24,7 @@
 		donnees.nids.filter(
 			(n) =>
 				estActif(n) &&
-				donnees.coords.has(n.code) &&
+				donnees.coords.has(n.id) &&
 				(zone === 'nids' || (zone === 'acontroler' && n.aControler) || (zone === 'commune' && n.commune === commune))
 		)
 	);
@@ -33,7 +33,7 @@
 		if (zone === 'departement') return tuilesEmprise(EMPRISE_DEPT, 8, 12);
 		if (zone === 'vue') return vue ? tuilesEmprise(vue.emprise, Math.max(8, vue.zoom - 2), zoomMax) : [];
 		const emprises = nidsZone.map((n) => {
-			const c = donnees.coords.get(n.code);
+			const c = donnees.coords.get(n.id);
 			return empriseAutour(c.lat, c.lon, rayon);
 		});
 		return tuilesEmprises(emprises, 13, zoomMax);

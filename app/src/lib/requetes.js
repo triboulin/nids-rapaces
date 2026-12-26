@@ -86,7 +86,7 @@ export function lignesDeBase(source, nids, observations, config) {
 	const groupes = parNid(observations);
 	const res = [];
 	for (const nid of nids) {
-		const controles = groupes.get(nid.code) || [];
+		const controles = groupes.get(nid.id) || [];
 		if (source === 'nids') res.push({ nid, controles, bilan: null });
 		else for (const a of anneesSuivies(controles)) res.push({ nid, controles, bilan: bilanSaison(nid, controles, a, config) });
 	}

@@ -104,9 +104,11 @@ Une nouvelle adresse doit être ajoutée dans Authentication → Paramètres →
 
 ## Retours des testeurs
 
-Un compte coché « Testeur » (Administration → Comptes) voit un bouton pour envoyer une capture annotée vers un serveur BugPin
-auto-hébergé. L'adresse et la clé se règlent dans Administration → Paramètres ; elles sont enregistrées dans `config/retours`,
-lisible seulement par les testeurs et les administrateurs. Rien n'est chargé pour les autres membres.
+Un compte coché « Testeur » (Administration → Comptes) voit un bouton pour épingler des commentaires sur les pages, répondre et
+suivre leur état, à la manière de Vercel. Le widget [SitePing](https://siteping.dev) n'est téléchargé que par ces comptes, et
+le serveur auto-hébergé (`ADRESSE_RETOURS`) vérifie ce droit avec le jeton de connexion Firebase. Un administrateur coché
+« Testeur » peut résoudre ou supprimer tous les commentaires. Aucune capture d'écran n'est envoyée.
+`VITE_RETOURS` donne une autre adresse de serveur pour les essais.
 
 ## Développement
 

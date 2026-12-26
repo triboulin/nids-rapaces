@@ -50,8 +50,8 @@
 				})
 			: []
 	);
-	function choisirNid(code) {
-		f.nidId = code;
+	function choisirNid(id) {
+		codeSaisi = donnees.codeNid(id);
 		choixCarte = false;
 	}
 
@@ -61,19 +61,26 @@
 		const res = [];
 		for (const n of donnees.nids) {
 			if (!estActif(n)) continue;
-			const d = maPosition.distance(donnees.coords.get(n.code));
-			if (d < 5000) res.push({ code: n.code, d });
+			const d = maPosition.distance(donnees.coords.get(n.id));
+			if (d < 5000) res.push({ id: n.id, code: n.code, d });
 		}
 		return res.sort((a, b) => a.d - b.d).slice(0, 3);
 	});
 	onMount(async () => {
 		// sans redemander l'autorisation : seulement si elle est déjà accordée
-		if (!creation || f.nidId || !donnees.estParticipant) return;
+		if (!creation || codeSaisi || !donnees.estParticipant) return;
 		const p = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
 		if (p?.state === 'granted') maPosition.demander();
 	});
 
-	const nid = $derived(donnees.nidsParCode.get(f.nidId));
+	// On tape un code, on enregistre l'identifiant du nid ; en modification, le nid ne change pas
+	// svelte-ignore state_referenced_locally
+	let codeSaisi = $state(f.nidId ? donnees.codeNid(f.nidId) : '');
+	const nid = $derived.by(() => {
+		if (!creation) return donnees.nidsParId.get(f.nidId);
+		const c = codeSaisi.trim();
+		return donnees.nids.find((n) => n.code === c) ?? donnees.nidsParId.get(c); // l'ancien code marche encore
+	});
 	const codes = $derived(donnees.nids.map((n) => n.code).sort());
 	const personnes = $derived(
 		[...new Set([...donnees.config.personnes, ...valeursDistinctes(donnees.observations, 'observateurs')])].sort()
@@ -92,7 +99,7 @@
 	);
 
 	// Rappelée, mais jamais remplie d'office : l'occupant peut avoir changé depuis
-	const controlesNid = $derived(nid ? (donnees.controlesParNid.get(nid.code) || []).filter((o) => !initial || o.id !== initial.id) : []);
+	const controlesNid = $derived(nid ? (donnees.controlesParNid.get(nid.id) || []).filter((o) => !initial || o.id !== initial.id) : []);
 	const precedente = $derived(nid ? derniereEspece(nid, controlesNid) : null);
 
 	function ajouterObservateur() {
@@ -112,7 +119,7 @@
 		const nbP = nombre(f.nbPoussins);
 		const nbJ = nombre(f.nbJeunesEnvol);
 		const obs = {
-			nidId: f.nidId,
+			nidId: nid.id,
 			date: f.date,
 			annee: Number(f.date.slice(0, 4)),
 			observateurs: $state.snapshot(f.observateurs),
@@ -133,12 +140,12 @@
 	<div class="bloc">
 		<label for="nid">Nid *</label>
 		{#if creation}
-			<input id="nid" type="text" list="liste-codes" bind:value={f.nidId} required autocomplete="off" placeholder="Code du nid" />
+			<input id="nid" type="text" list="liste-codes" bind:value={codeSaisi} required autocomplete="off" placeholder="Code du nid" />
 			<datalist id="liste-codes">{#each codes as c (c)}<option value={c}></option>{/each}</datalist>
 			{#if donnees.estParticipant && !nid}
 				<div class="proches">
-					{#each proches as p (p.code)}
-						<button type="button" class="secondaire petit" onclick={() => (f.nidId = p.code)}>{p.code} · {formatDistance(p.d)}</button>
+					{#each proches as p (p.id)}
+						<button type="button" class="secondaire petit" onclick={() => (codeSaisi = p.code)}>{p.code} · {formatDistance(p.d)}</button>
 					{:else}
 						{#if maPosition.recherche}
 							<span class="discret">Recherche des nids proches…</span>
@@ -161,11 +168,11 @@
 				{/if}
 			{/if}
 		{:else}
-			<input id="nid" type="text" value={f.nidId} readonly />
+			<input id="nid" type="text" value={donnees.codeNid(f.nidId)} readonly />
 		{/if}
 		{#if nid}
 			<p class="discret">{nid.commune} {nid.boisement ? `· ${nid.boisement}` : ''} · {ETATS[nid.etat]?.libelle}</p>
-		{:else if f.nidId}
+		{:else if codeSaisi}
 			<p class="alerte attention">Aucun nid avec ce code.</p>
 		{/if}
 		<label for="date">Date *</label>

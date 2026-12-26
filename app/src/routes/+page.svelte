@@ -28,7 +28,7 @@
 	const actifs = $derived(donnees.nids.filter(estActif));
 	const bilans = $derived(
 		donnees.nids
-			.map((n) => bilanSaison(n, donnees.controlesParNid.get(n.code) || [], annee, donnees.config))
+			.map((n) => bilanSaison(n, donnees.controlesParNid.get(n.id) || [], annee, donnees.config))
 			.filter(Boolean)
 	);
 	const stats = $derived({
@@ -110,7 +110,7 @@
 				<span><span class="point" style:background={c.couleur} style:opacity={k === 'non_controle' ? 0.6 : 1}></span> {c.libelle}</span>
 			{/each}
 		</div>
-		<Carte {points} hauteur="340px" onselect={(code) => goto(`/nids/${encodeURIComponent(code)}`)} />
+		<Carte {points} hauteur="340px" onselect={(id) => goto(`/nids/${encodeURIComponent(id)}`)} />
 	{/if}
 
 	<h2>Suivi par saison</h2>
@@ -171,7 +171,7 @@
 			<li>
 				<a href="/observations/{o.id}">
 					<div class="titre">
-						{o.nidId}
+						{donnees.codeNid(o.nidId)}
 						{#if o._attente}<span class="pastille attente">non envoyé</span>{/if}
 					</div>
 					<div class="sous">
@@ -187,9 +187,9 @@
 	{#if derniersNids.length}
 		<h2>Derniers nids créés</h2>
 		<ul class="liste">
-			{#each derniersNids as n (n.code)}
+			{#each derniersNids as n (n.id)}
 				<li>
-					<a href="/nids/{encodeURIComponent(n.code)}">
+					<a href="/nids/{encodeURIComponent(n.id)}">
 						<div class="titre">
 							{n.code}
 							{#if n._attente}<span class="pastille attente">non envoyé</span>{/if}
@@ -203,15 +203,15 @@
 
 	<h2>Non revus depuis {donnees.config.nonRevusAnnees} ans ou plus ({nonRevus.length})</h2>
 	<ul class="liste">
-		{#each voirTousNonRevus ? nonRevus : nonRevus.slice(0, 8) as r (r.nid.code)}
+		{#each voirTousNonRevus ? nonRevus : nonRevus.slice(0, 8) as r (r.nid.id)}
 			<li>
-				<a href="/nids/{encodeURIComponent(r.nid.code)}">
+				<a href="/nids/{encodeURIComponent(r.nid.id)}">
 					<div class="titre">
 						{r.nid.code}
 						<span class="pastille" style:color={ETATS[r.nid.etat]?.couleur}>{ETATS[r.nid.etat]?.libelle}</span>
 					</div>
 					<div class="sous">
-						{r.nid.commune} · {libelleEspece(r.nid, donnees.controlesParNid.get(r.nid.code))} ·
+						{r.nid.commune} · {libelleEspece(r.nid, donnees.controlesParNid.get(r.nid.id))} ·
 						{r.dernier ? `dernier contrôle : ${formatDate(r.dernier.date, r.dernier.annee)}` : 'jamais contrôlé dans l’appli'}
 					</div>
 				</a>

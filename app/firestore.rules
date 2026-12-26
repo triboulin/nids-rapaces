@@ -69,9 +69,10 @@ service cloud.firestore {
       allow create: if estParticipant() && creePar(moi())
         && request.resource.data.code == code;
       allow update: if estAdmin()
-        // l'auteur modifie librement sa fiche, sauf les champs d'identité
+        // l'auteur modifie librement sa fiche, code compris (l'identifiant du document, lui, ne change pas),
+        // sauf qui l'a créée et quand
         || (estParticipant() && estAuteur()
-            && !champsModifies().hasAny(['code', 'createdBy', 'saisiPar', 'auteurImport', 'createdAt']))
+            && !champsModifies().hasAny(['createdBy', 'saisiPar', 'auteurImport', 'createdAt']))
         // tout participant peut changer l'état du nid (et rien d'autre)
         || (estParticipant()
             && champsModifies().hasOnly(['etat', 'etatDate', 'etatCommentaire', 'updatedAt', 'updatedBy']));
@@ -155,7 +156,7 @@ service cloud.firestore {
     }
 
     match /config/{doc} {
-      // config/retours contient la clé du bouton de retours : seulement pour les testeurs désignés
+      // config/retours : clé de l'ancien bouton de retours (BugPin), plus lue par l'appli mais toujours protégée
       allow read: if estLecteur()
         && (doc != 'retours' || profil().role == 'admin' || profil().get('testeur', false) == true);
       allow write: if estAdmin();

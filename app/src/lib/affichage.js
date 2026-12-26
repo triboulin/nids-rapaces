@@ -25,14 +25,14 @@ export function pointsAnnee({ nids, coords, controlesParNid, config, annee, inac
 	const res = [];
 	for (const n of nids) {
 		if (!inactifs && !estActif(n)) continue;
-		const c = coords.get(n.code);
+		const c = coords.get(n.id);
 		if (!c) continue;
-		const ctrl = controlesParNid.get(n.code) || [];
+		const ctrl = controlesParNid.get(n.id) || [];
 		const b = bilanSaison(n, ctrl, annee, config);
 		const cat = b?.categorie ?? 'non_controle';
 		const discret = cat === 'non_controle';
 		res.push({
-			code: n.code,
+			id: n.id,
 			lat: c.lat,
 			lon: c.lon,
 			categorie: cat,

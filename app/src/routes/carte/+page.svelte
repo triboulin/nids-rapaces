@@ -15,13 +15,13 @@
 	const visibles = $derived(
 		new Set(
 			filtrerNids(donnees.nids, filtres, { controlesParNid: donnees.controlesParNid, config: donnees.config, annee: saison.annee }).map(
-				(r) => r.nid.code
+				(r) => r.nid.id
 			)
 		)
 	);
 	const points = $derived(
 		pointsAnnee({
-			nids: donnees.nids.filter((n) => visibles.has(n.code)),
+			nids: donnees.nids.filter((n) => visibles.has(n.id)),
 			coords: donnees.coords,
 			controlesParNid: donnees.controlesParNid,
 			config: donnees.config,
@@ -54,7 +54,7 @@
 			hauteur="100%"
 			sauverVue
 			ajuster={false}
-			onselect={(code) => goto(`/nids/${encodeURIComponent(code)}`)}
+			onselect={(id) => goto(`/nids/${encodeURIComponent(id)}`)}
 		/>
 		<div class="sur-carte">
 			<button class="secondaire petit" onclick={() => (panneau = !panneau)}>

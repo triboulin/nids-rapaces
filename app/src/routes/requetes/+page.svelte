@@ -217,9 +217,9 @@
 	{#if choix}
 		<h2>{choix.titre} ({choix.lignes.length})</h2>
 		<ul class="liste">
-			{#each choix.lignes as l (`${l.nid.code}-${l.bilan?.annee}`)}
+			{#each choix.lignes as l (`${l.nid.id}-${l.bilan?.annee}`)}
 				<li>
-					<a href="/nids/{encodeURIComponent(l.nid.code)}">
+					<a href="/nids/{encodeURIComponent(l.nid.id)}">
 						<div class="titre">{l.nid.code} {#if l.bilan}<span class="pastille">{l.bilan.annee}</span>{/if}</div>
 						<div class="sous">{[l.nid.commune, l.nid.boisement, l.bilan?.espece].filter(Boolean).join(' · ')}</div>
 					</a>
