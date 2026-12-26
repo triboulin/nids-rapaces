@@ -52,6 +52,14 @@
 	{/if}
 </div>
 
+{#if donnees.peutRequeter}
+	<div class="bloc">
+		<h2 style="margin-top:0">Requêtes</h2>
+		<p class="discret">Croiser les données des nids et des observations dans un tableau, à exporter en Excel.</p>
+		<a class="bouton secondaire" href="/requetes">Ouvrir les requêtes</a>
+	</div>
+{/if}
+
 <div class="bloc" id="attente">
 	<h2 style="margin-top:0">Synchronisation</h2>
 	<p>
@@ -99,9 +107,6 @@
 	</div>
 {/if}
 
-{#if donnees.peutRequeter}
-	<a class="bouton secondaire large" style="margin-bottom:.5rem" href="/requetes">Requêtes croisées</a>
-{/if}
 {#if donnees.estAdmin}
 	<a class="bouton large" href="/admin">Administration</a>
 {/if}

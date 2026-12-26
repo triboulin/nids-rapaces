@@ -108,6 +108,7 @@
 	}
 </script>
 
+<a class="retour" href="/plus">‹ Plus</a>
 <h1>Requêtes</h1>
 {#if !donnees.peutRequeter}
 	<p>Cette page est réservée. Un administrateur peut l’ouvrir à d’autres membres dans Administration → Paramètres.</p>
