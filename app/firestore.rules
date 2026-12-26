@@ -155,7 +155,9 @@ service cloud.firestore {
     }
 
     match /config/{doc} {
-      allow read: if estLecteur();
+      // config/retours contient la clé du bouton de retours : seulement pour les testeurs désignés
+      allow read: if estLecteur()
+        && (doc != 'retours' || profil().role == 'admin' || profil().get('testeur', false) == true);
       allow write: if estAdmin();
     }
   }

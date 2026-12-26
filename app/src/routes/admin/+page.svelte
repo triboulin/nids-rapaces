@@ -4,7 +4,7 @@
 	import { db } from '#lib/firebase.js';
 	import { donnees } from '#lib/donnees.svelte.js';
 	import { notifications } from '#lib/notifications.svelte.js';
-	import { INDICES, NIVEAUX, ROLES, CONFIG_DEFAUT } from '#lib/constantes.js';
+	import { ADRESSE_RETOURS, INDICES, NIVEAUX, ROLES, CONFIG_DEFAUT } from '#lib/constantes.js';
 	import { COLLECTIONS_SAUVEGARDE, lireSauvegarde, restaurer, sauvegarder } from '#lib/export.js';
 
 	import Consommation from '#lib/composants/Consommation.svelte';
@@ -17,6 +17,11 @@
 
 	onMount(() => {
 		if (!donnees.estAdmin) return;
+		stops.push(
+			onSnapshot(doc(db, 'config', 'retours'), (s) => {
+				if (s.exists()) retours = { adresse: s.data().adresse || ADRESSE_RETOURS, cle: s.data().cle || '' };
+			})
+		);
 		stops.push(onSnapshot(collection(db, 'users'), (s) => (utilisateurs = s.docs.map((d) => ({ ...d.data(), uid: d.id })))));
 		stops.push(onSnapshot(collection(db, 'invitations'), (s) => (invitations = s.docs.map((d) => ({ ...d.data(), id: d.id })))));
 	});
@@ -85,6 +90,15 @@
 		await updateDoc(doc(db, 'users', u.uid), { personne: personne || null });
 	}
 
+	async function changerTesteur(u, testeur) {
+		try {
+			await updateDoc(doc(db, 'users', u.uid), { testeur });
+			notifications.afficher(testeur ? `${u.nom} voit maintenant le bouton de retours` : `${u.nom} ne voit plus le bouton de retours`);
+		} catch (e) {
+			notifications.erreur(e.message);
+		}
+	}
+
 	async function retirerAcces(u) {
 		if (!confirm(`Retirer l’accès de ${u.nom} (${u.email}) ? Ses saisies sont conservées.`)) return;
 		await deleteDoc(doc(db, 'users', u.uid));
@@ -144,6 +158,20 @@
 		try {
 			await setDoc(doc(db, 'config', 'app'), { accesRequetes: role }, { merge: true });
 			notifications.succes('Accès à la page Requêtes modifié');
+		} catch (e) {
+			notifications.erreur(e.message);
+		}
+	}
+
+	// ---------------------------------------------------------------- retours des testeurs
+	let retours = $state({ adresse: ADRESSE_RETOURS, cle: '' });
+	async function enregistrerRetours() {
+		const adresse = retours.adresse.trim().replace(/\/+$/, '');
+		const cle = retours.cle.trim();
+		if (cle && !/^https:\/\/[^/]+$/.test(adresse)) return notifications.erreur('Adresse attendue : https://… sans rien après le nom.');
+		try {
+			await setDoc(doc(db, 'config', 'retours'), { adresse, cle });
+			notifications.succes(cle ? 'Bouton de retours activé pour les testeurs' : 'Bouton de retours désactivé');
 		} catch (e) {
 			notifications.erreur(e.message);
 		}
@@ -317,6 +345,10 @@
 								</select>
 							</div>
 						</div>
+						<label class="case">
+							<input type="checkbox" checked={u.testeur === true} onchange={(e) => changerTesteur(u, e.currentTarget.checked)} />
+							Testeur : peut signaler un problème avec une capture annotée
+						</label>
 						<div class="actions">
 							{#if n}<button class="petit" onclick={() => rattacher(u)}>Lui rattacher {n} données importées</button>{/if}
 							{#if u.uid !== donnees.utilisateur.uid}
@@ -344,6 +376,18 @@
 				{/each}
 			</select>
 			<p class="discret">Enregistré tout de suite.</p>
+		</div>
+		<div class="bloc">
+			<h3 style="margin-top:0">Retours des testeurs</h3>
+			<p class="discret">
+				Les comptes cochés « Testeur » voient un bouton pour envoyer une capture annotée. Une capture peut montrer la
+				position d’un nid : elle arrive sur <a href={retours.adresse} target="_blank" rel="noopener">le serveur de retours</a>, pas dans l’appli.
+			</p>
+			<label for="r-adr">Adresse du serveur</label>
+			<input id="r-adr" type="url" bind:value={retours.adresse} />
+			<label for="r-cle">Clé du projet (vide : bouton désactivé)</label>
+			<input id="r-cle" type="text" autocomplete="off" bind:value={retours.cle} />
+			<div class="actions"><button class="petit" onclick={enregistrerRetours}>Enregistrer les retours</button></div>
 		</div>
 		<div class="bloc">
 			<label for="c-esp">Espèces (une par ligne)</label>

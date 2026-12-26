@@ -100,6 +100,12 @@ L'appli est servie sur https://nids-rapaces.web.app. L'ancienne adresse (`rapace
 bandeau de déménagement (`app/src/lib/adresse.js`). Les deux sites sont déclarés dans `app/firebase.json`.
 Une nouvelle adresse doit être ajoutée dans Authentication → Paramètres → Domaines autorisés, sinon la connexion Google échoue.
 
+## Retours des testeurs
+
+Un compte coché « Testeur » (Administration → Comptes) voit un bouton pour envoyer une capture annotée vers un serveur BugPin
+auto-hébergé. L'adresse et la clé se règlent dans Administration → Paramètres ; elles sont enregistrées dans `config/retours`,
+lisible seulement par les testeurs et les administrateurs. Rien n'est chargé pour les autres membres.
+
 ## Développement
 
 ```bash

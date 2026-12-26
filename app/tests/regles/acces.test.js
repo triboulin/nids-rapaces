@@ -245,3 +245,18 @@ describe('journal des connexions et des exports', () => {
 		await deleteDoc(doc(admin, 'journalConnexions', 'vieux'));
 	});
 });
+
+describe('bouton de retours réservé aux testeurs', () => {
+	it('la clé n’est lisible que par les testeurs et les admins', async () => {
+		await setDoc(doc(admin, 'config', 'retours'), { adresse: 'https://x.fr', cle: 'k' });
+		await refuse(getDoc(doc(bob, 'config', 'retours')));
+		await refuse(getDoc(doc(lecteur, 'config', 'retours')));
+		await updateDoc(doc(admin, 'users', 'bob'), { testeur: true });
+		expect((await getDoc(doc(bob, 'config', 'retours'))).data().cle).toBe('k');
+		expect((await getDoc(doc(lecteur, 'config', 'app'))).exists()).toBe(true);
+	});
+	it('on ne se déclare pas testeur soi-même, un testeur ne change pas la clé', async () => {
+		await refuse(updateDoc(doc(alice, 'users', 'alice'), { testeur: true }));
+		await refuse(setDoc(doc(bob, 'config', 'retours'), { cle: 'z' }));
+	});
+});

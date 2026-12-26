@@ -11,6 +11,7 @@
 	import { configuree } from '#lib/firebase.js';
 	import Connexion from '#lib/composants/Connexion.svelte';
 	import Activation from '#lib/composants/Activation.svelte';
+	import Retours from '#lib/composants/Retours.svelte';
 	import Demenagement from '#lib/composants/Demenagement.svelte';
 	import { etatConnexion } from '#lib/session.svelte.js';
 
@@ -109,6 +110,7 @@
 	<Demenagement />
 	<Activation />
 {:else}
+	<Retours />
 	<header class="haut">
 		<a class="nom-appli" href="/">Nids rapaces</a>
 		<select class="saison" aria-label="Saison" value={saison.annee} onchange={(e) => saison.choisir(e.currentTarget.value)}>
