@@ -2,8 +2,9 @@
 import { onAuthStateChanged } from 'firebase/auth';
 import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { auth, db, configuree } from './firebase.js';
-import { CONFIG_DEFAUT } from './constantes.js';
+import { CONFIG_DEFAUT, NIVEAUX } from './constantes.js';
 import { parNid } from './regles.js';
+import { usage } from './usage.js';
 
 function avecMeta(d) {
 	return { ...d.data(), id: d.id, _attente: d.metadata.hasPendingWrites };
@@ -29,6 +30,7 @@ class Donnees {
 	role = $derived(this.profil?.role ?? null);
 	estParticipant = $derived(this.role === 'participant' || this.role === 'admin');
 	estAdmin = $derived(this.role === 'admin');
+	peutRequeter = $derived(this.role != null && NIVEAUX.indexOf(this.role) >= NIVEAUX.indexOf(this.config.accesRequetes));
 	nbEnAttenteLocales = $derived(
 		this.nids.filter((n) => n._attente).length +
 			this.observations.filter((o) => o._attente).length +
@@ -46,6 +48,7 @@ class Donnees {
 			this.pret = true;
 			return;
 		}
+		usage.demarrer();
 		onAuthStateChanged(auth, (u) => {
 			this.utilisateur = u;
 			this.pret = true;
@@ -109,7 +112,7 @@ class Donnees {
 			}, 1000 * 2 ** this.#essais++);
 		};
 		const suivre = (nom, cb) =>
-			this.#abonnementsDonnees.push(onSnapshot(collection(db, nom), opts, cb, err));
+			this.#abonnementsDonnees.push(onSnapshot(collection(db, nom), opts, (s) => (usage.reception(nom, s), cb(s)), err));
 
 		suivre('nids', (s) => {
 			this.nids = s.docs.map(avecMeta);

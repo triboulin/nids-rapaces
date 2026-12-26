@@ -49,7 +49,7 @@ export function creerNid(fiche, position) {
 		b.set(doc(db, 'coords', code), { ...position, createdBy: uid(), updatedAt: maintenant() });
 	}
 	b.set(doc(collection(db, 'etats')), entreeEtat(code, fiche.etat, 'Création du nid'));
-	return attente.suivre(b.commit(), `Nouveau nid ${code}`);
+	return attente.suivre(b.commit(), `Nouveau nid ${code}`, position ? 3 : 2);
 }
 
 /** Modification de la fiche (et éventuellement de la position) par son auteur ou un admin */
@@ -70,7 +70,7 @@ export function modifierNid(code, fiche, position, positionExistante) {
 			b.set(doc(db, 'coords', code), { ...position, createdBy: fiche.createdBy ?? uid(), updatedAt: maintenant() });
 		}
 	}
-	return attente.suivre(b.commit(), `Modification du nid ${code}`);
+	return attente.suivre(b.commit(), `Modification du nid ${code}`, position ? 2 : 1);
 }
 
 /** Changement d'état : ouvert à tous les participants, historisé */
@@ -84,7 +84,7 @@ export function changerEtat(code, etat, commentaire, date) {
 		updatedBy: uid()
 	});
 	b.set(doc(collection(db, 'etats')), entreeEtat(code, etat, commentaire, date));
-	return attente.suivre(b.commit(), `État du nid ${code}`);
+	return attente.suivre(b.commit(), `État du nid ${code}`, 2);
 }
 
 /** Ajout d'un contrôle, avec changement d'état du nid en option */
@@ -110,7 +110,7 @@ export function ajouterControle(obs, nouvelEtat) {
 		});
 		b.set(doc(collection(db, 'etats')), entreeEtat(obs.nidId, nouvelEtat.etat, nouvelEtat.commentaire, obs.date));
 	}
-	attente.suivre(b.commit(), `Contrôle du nid ${obs.nidId}`);
+	attente.suivre(b.commit(), `Contrôle du nid ${obs.nidId}`, nouvelEtat ? 3 : 1);
 	return ref.id;
 }
 

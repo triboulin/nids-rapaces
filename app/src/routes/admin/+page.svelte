@@ -4,8 +4,10 @@
 	import { db } from '#lib/firebase.js';
 	import { donnees } from '#lib/donnees.svelte.js';
 	import { notifications } from '#lib/notifications.svelte.js';
-	import { INDICES, ROLES, CONFIG_DEFAUT } from '#lib/constantes.js';
+	import { INDICES, NIVEAUX, ROLES, CONFIG_DEFAUT } from '#lib/constantes.js';
 	import { COLLECTIONS_SAUVEGARDE, lireSauvegarde, restaurer, sauvegarder } from '#lib/export.js';
+
+	import Consommation from '#lib/composants/Consommation.svelte';
 
 	let onglet = $state('comptes');
 	let utilisateurs = $state([]);
@@ -137,6 +139,15 @@
 		for (const e of especesCfg) if (!cfg.periodes[e]) cfg.periodes[e] = { debut: '', fin: '', delaiJours: 14 };
 	});
 
+	async function changerAccesRequetes(role) {
+		try {
+			await setDoc(doc(db, 'config', 'app'), { accesRequetes: role }, { merge: true });
+			notifications.succes('Accès à la page Requêtes modifié');
+		} catch (e) {
+			notifications.erreur(e.message);
+		}
+	}
+
 	async function enregistrerConfig() {
 		const lignes = (t) => [...new Set(t.split('\n').map((s) => s.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
 		const periodes = {};
@@ -228,6 +239,7 @@
 		<button class={{ 'actif': onglet === 'comptes' }} onclick={() => (onglet = 'comptes')}>Comptes</button>
 		<button class={{ 'actif': onglet === 'parametres' }} onclick={() => (onglet = 'parametres')}>Paramètres</button>
 		<button class={{ 'actif': onglet === 'sauvegarde' }} onclick={() => (onglet = 'sauvegarde')}>Sauvegarde</button>
+		<button class={{ 'actif': onglet === 'consommation' }} onclick={() => (onglet = 'consommation')}>Usage</button>
 	</div>
 
 	{#if onglet === 'comptes'}
@@ -317,7 +329,18 @@
 			Les données importées du fichier Excel n’appartiennent à personne tant qu’elles ne sont pas rattachées : seuls les
 			administrateurs peuvent alors les modifier.
 		</p>
+	{:else if onglet === 'consommation'}
+		<Consommation />
 	{:else if onglet === 'parametres' && cfg}
+		<div class="bloc">
+			<label for="c-req">Qui voit la page « Requêtes »</label>
+			<select id="c-req" value={donnees.config.accesRequetes} onchange={(e) => changerAccesRequetes(e.currentTarget.value)}>
+				{#each [...NIVEAUX].reverse() as r (r)}
+					<option value={r}>{{ admin: 'Administrateurs seulement', participant: 'Administrateurs et participants', lecteur: 'Tout le monde, lecteurs externes compris' }[r]}</option>
+				{/each}
+			</select>
+			<p class="discret">Enregistré tout de suite.</p>
+		</div>
 		<div class="bloc">
 			<label for="c-esp">Espèces (une par ligne)</label>
 			<textarea id="c-esp" rows="8" bind:value={cfg.especes}></textarea>
@@ -425,11 +448,13 @@
 	}
 	.onglets {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 0.3rem;
 		margin-bottom: 0.8rem;
 	}
 	.onglets button {
-		flex: 1;
+		flex: 1 0 auto;
+		padding: 0.5rem 0.6rem;
 		background: var(--blanc);
 		color: var(--vert);
 	}

@@ -1,6 +1,7 @@
 // Export Excel (tous les rôles), sauvegarde et restauration complètes (administrateurs).
 import { collection, doc, getDocs, writeBatch } from 'firebase/firestore';
 import { db } from './firebase.js';
+import { usage } from './usage.js';
 import { donnees } from './donnees.svelte.js';
 import { versLambert93 } from './geo.js';
 import {
@@ -198,11 +199,26 @@ export async function exporterExcel() {
 
 export const COLLECTIONS_SAUVEGARDE = ['nids', 'coords', 'observations', 'etats', 'config', 'users', 'invitations'];
 
+/** Un tableau simple (résultat d'une requête) dans un classeur Excel. `lignes` : tableau de tableaux, en-têtes compris */
+export async function exporterTableau(lignes, titre) {
+	const XLSX = await import('xlsx');
+	const wb = XLSX.utils.book_new();
+	const ws = XLSX.utils.aoa_to_sheet(lignes);
+	ws['!cols'] = lignes[0].map((_, i) => ({ wch: Math.min(40, Math.max(...lignes.map((l) => String(l[i] ?? '').length)) + 2) }));
+	XLSX.utils.book_append_sheet(wb, ws, 'Requête');
+	const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+	telechargerFichier(
+		new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+		`requete-${titre}_${horodatage()}.xlsx`
+	);
+}
+
 /** Sauvegarde complète lue directement sur le serveur (administrateurs) */
 export async function sauvegarder() {
 	const collections = {};
 	for (const nom of COLLECTIONS_SAUVEGARDE) {
 		const s = await getDocs(collection(db, nom));
+		usage.ajouter('lectures', Math.max(1, s.size));
 		collections[nom] = Object.fromEntries(s.docs.map((d) => [d.id, d.data()]));
 	}
 	const dump = {
@@ -246,6 +262,7 @@ export async function restaurer(dump, { collections, mode, progres }) {
 			else b.delete(op.ref);
 		}
 		await b.commit();
+		usage.ajouter('ecritures', Math.min(400, ops.length - i));
 		progres?.(Math.min(i + 400, ops.length), ops.length);
 	}
 	return ops.length;

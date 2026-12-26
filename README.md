@@ -16,6 +16,7 @@ nids, observations datées, états historisés, carte IGN, synthèse de saison, 
 | `etats/{id}` | historique des états (en place, dégradé, disparu, à rechercher, archivé) | tous | participant : ajoute ; admin : corrige |
 | `users/{uid}` | profil : nom, rôle, nom dans le fichier importé | soi-même, admins | création via invitation ; admin |
 | `invitations/{email}` | invitations en attente, avec le rôle prévu | admins | admins |
+| `usage/{jour}` | compteurs de consommation du jour (ouvertures, lectures, écritures, personnes), estimés par les appareils | admins | chacun ajoute les siens |
 | `config/app` | espèces, personnes, essences, seuils, périodes sensibles | tous | admins |
 
 Rôles : **lecteur externe** (tout sauf les positions, pas de carte), **participant** (tout, saisit, modifie ses

@@ -12,6 +12,7 @@ import {
 import { clearIndexedDbPersistence, deleteDoc, doc, getDoc, setDoc, terminate } from 'firebase/firestore';
 import { auth, db } from './firebase.js';
 import { attente } from './attente.svelte.js';
+import { usage } from './usage.js';
 import { donnees } from './donnees.svelte.js';
 
 const MESSAGES = {
@@ -99,8 +100,10 @@ export async function activerInvitation(nom) {
 
 /** Déconnexion : efface aussi la copie locale des données sur l'appareil */
 export async function deconnexion() {
+	if (navigator.onLine) await Promise.race([usage.envoyer(), new Promise((ok) => setTimeout(ok, 2000))]);
 	await signOut(auth);
 	attente.vider();
+	usage.oublier();
 	try {
 		await terminate(db);
 		await clearIndexedDbPersistence(db);

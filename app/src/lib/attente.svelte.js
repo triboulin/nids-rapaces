@@ -6,6 +6,7 @@
 // quand tout est parti.
 import { waitForPendingWrites } from 'firebase/firestore';
 import { db } from './firebase.js';
+import { usage } from './usage.js';
 import { notifications } from './notifications.svelte.js';
 
 const CLE = 'nids.attente';
@@ -33,9 +34,10 @@ class Attente {
 
 	/**
 	 * Suit une écriture Firestore. `promesse` se résout quand le serveur a confirmé l'écriture
-	 * (immédiatement en ligne, au retour du réseau sinon).
+	 * (immédiatement en ligne, au retour du réseau sinon). `ecritures` : nombre de documents écrits.
 	 */
-	suivre(promesse, libelle) {
+	suivre(promesse, libelle, ecritures = 1) {
+		usage.ajouter('ecritures', ecritures);
 		const id = crypto.randomUUID();
 		const debut = Date.now();
 		this.liste.push({ id, libelle, debut });

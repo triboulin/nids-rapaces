@@ -6,6 +6,8 @@ export const ROLES = {
 	participant: 'Participant',
 	admin: 'Administrateur'
 };
+// Du moins au plus de droits
+export const NIVEAUX = ['lecteur', 'participant', 'admin'];
 
 export const ETATS = {
 	a_rechercher: { libelle: 'Aire à rechercher', couleur: '#8a6d3b' },
@@ -89,5 +91,7 @@ export const CONFIG_DEFAUT = {
 	codesJeunes: [12, 14, 16],
 	codesCouple: [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15],
 	nonRevusAnnees: 2,
+	// rôle minimal pour voir la page Requêtes
+	accesRequetes: 'admin',
 	periodesSensibles: {}
 };

@@ -99,6 +99,9 @@
 	</div>
 {/if}
 
+{#if donnees.peutRequeter}
+	<a class="bouton secondaire large" style="margin-bottom:.5rem" href="/requetes">Requêtes croisées</a>
+{/if}
 {#if donnees.estAdmin}
 	<a class="bouton large" href="/admin">Administration</a>
 {/if}

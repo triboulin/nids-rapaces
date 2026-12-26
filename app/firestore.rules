@@ -104,6 +104,29 @@ service cloud.firestore {
       allow update, delete: if estAdmin();
     }
 
+    // Compteurs de consommation, un document par jour. Chacun ajoute les siens, sans pouvoir les diminuer
+    // ni inscrire quelqu'un d'autre ; seuls les admins les lisent.
+    match /usage/{jour} {
+      function compteurs() {
+        return request.resource.data;
+      }
+      function valide() {
+        return jour.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && compteurs().keys().hasOnly(['jour', 'ouvertures', 'lectures', 'ecritures', 'personnes'])
+          && compteurs().jour == jour
+          && compteurs().ouvertures is number && compteurs().lectures is number && compteurs().ecritures is number
+          && compteurs().personnes is map;
+      }
+      allow read: if estAdmin();
+      allow create: if estLecteur() && valide() && compteurs().personnes.keys().hasOnly([moi()]);
+      allow update: if estLecteur() && valide()
+        && compteurs().ouvertures >= resource.data.ouvertures
+        && compteurs().lectures >= resource.data.lectures
+        && compteurs().ecritures >= resource.data.ecritures
+        && compteurs().personnes.diff(resource.data.personnes).affectedKeys().hasOnly([moi()]);
+      allow delete: if estAdmin();
+    }
+
     match /config/{doc} {
       allow read: if estLecteur();
       allow write: if estAdmin();

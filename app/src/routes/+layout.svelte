@@ -78,6 +78,9 @@
 			: []),
 		{ href: '/nids', libelle: 'Nids', icone: 'M3 14c3 4 15 4 18 0M5 12c3 2 11 2 14 0M9 10a3 2.4 0 1 0 6 0a3 2.4 0 1 0-6 0' },
 		{ href: '/observations', libelle: 'Observations', icone: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0' },
+		...(donnees.peutRequeter
+			? [{ href: '/requetes', libelle: 'Requêtes', icone: 'M3 4h18v16H3zM3 10h18M3 15h18M10 4v16' }]
+			: []),
 		{ href: '/plus', libelle: 'Plus', icone: 'M4 6h16M4 12h16M4 18h16' }
 	]);
 
@@ -136,7 +139,7 @@
 		{/if}
 	</main>
 
-	<nav class="bas">
+	<nav class={{ 'bas': true, 'serre': onglets.length > 5 }}>
 		{#each onglets as o (o.href)}
 			<a class={{ 'actif': actif(o.href) }} href={o.href}>
 				<svg class="icone" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
@@ -254,6 +257,12 @@
 		font-size: 0.72rem;
 		color: var(--gris);
 		text-decoration: none;
+	}
+	/* 6 onglets sur un petit téléphone */
+	@media (max-width: 440px) {
+		nav.bas.serre a {
+			font-size: 0.62rem;
+		}
 	}
 	nav.bas a.actif {
 		color: var(--vert);

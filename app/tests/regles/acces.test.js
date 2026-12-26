@@ -8,6 +8,7 @@ import {
 	doc,
 	getDoc,
 	getDocs,
+	increment,
 	collection,
 	initializeFirestore,
 	setDoc,
@@ -181,5 +182,32 @@ describe('réparation d’une invitation mal enregistrée', () => {
 		await setDoc(doc(admin, 'invitations', 'casse@x.fr'), { email: 'casse@x.fr', role: 'lecteur' });
 		await deleteDoc(doc(admin, 'invitations', 'idAleatoire'));
 		await setDoc(doc(casse, 'users', 'casse'), profil);
+	});
+});
+
+describe('compteurs de consommation', () => {
+	const envoi = (uid, n = 10) => ({
+		jour: '2026-12-26',
+		ouvertures: increment(1),
+		lectures: increment(n),
+		ecritures: increment(1),
+		personnes: { [uid]: true }
+	});
+	const ref = (db) => doc(db, 'usage', '2026-12-26');
+	it('chacun ajoute les siens, lecteurs compris ; les totaux se cumulent', async () => {
+		await setDoc(ref(alice), envoi('alice'), { merge: true });
+		await setDoc(ref(lecteur), envoi('lecteur', 5), { merge: true });
+		const d = (await getDoc(ref(admin))).data();
+		expect(d.lectures).toBe(15);
+		expect(d.ouvertures).toBe(2);
+		expect(Object.keys(d.personnes).sort()).toEqual(['alice', 'lecteur']);
+	});
+	it('on ne diminue pas un compteur et on n’inscrit personne d’autre', async () => {
+		await refuse(setDoc(ref(alice), envoi('alice', -10), { merge: true }));
+		await refuse(setDoc(ref(alice), envoi('bob'), { merge: true }));
+		await refuse(setDoc(ref(inconnu), envoi('inconnu'), { merge: true }));
+	});
+	it('seul un admin les lit', async () => {
+		await refuse(getDoc(ref(alice)));
 	});
 });
