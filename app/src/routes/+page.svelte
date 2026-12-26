@@ -6,6 +6,7 @@
 	import {
 		anneesSuivies,
 		bilanSaison,
+		cleSaisie,
 		estActif,
 		formatDate,
 		nidsNonRevus,
@@ -54,7 +55,7 @@
 		nidsNonRevus(donnees.nids, donnees.observations, anneeCourante, donnees.config.nonRevusAnnees)
 	);
 	const derniersControles = $derived(
-		[...donnees.observations].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')).slice(0, 8)
+		[...donnees.observations].sort((a, b) => cleSaisie(b).localeCompare(cleSaisie(a))).slice(0, 8)
 	);
 	const derniersNids = $derived(
 		[...donnees.nids]

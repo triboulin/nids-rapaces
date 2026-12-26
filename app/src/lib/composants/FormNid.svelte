@@ -262,9 +262,7 @@
 
 	<div class="bloc">
 		<h3>Découverte</h3>
-		<label for="date-dec">Date de découverte</label>
-		<input id="date-dec" type="date" bind:value={f.dateDecouverte} max={aujourdhui()} />
-		<label for="dec">Découvreurs</label>
+		<label for="dec">Découvert par</label>
 		<div class="puces">
 			{#each f.decouvreurs as d, i (d)}
 				<button type="button" class="petit secondaire" onclick={() => f.decouvreurs.splice(i, 1)}>{d} ✕</button>
@@ -276,6 +274,8 @@
 			<button type="button" class="secondaire" style="flex:0 0 auto" onclick={ajouterDecouvreur}>Ajouter</button>
 		</div>
 		<datalist id="liste-personnes">{#each personnes as p (p)}<option value={p}></option>{/each}</datalist>
+		<label for="date-dec">Découvert le</label>
+		<input id="date-dec" type="date" bind:value={f.dateDecouverte} max={aujourdhui()} />
 	</div>
 
 	<div class="bloc">

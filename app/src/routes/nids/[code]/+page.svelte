@@ -214,8 +214,8 @@
 			<dt>Orientation</dt><dd>{nid.orientation || '—'}</dd>
 			<dt>Lierre</dt><dd>{OUI_NON[nid.lierre] || '—'}</dd>
 			<dt>Occupé à la découverte</dt><dd>{OUI_NON[nid.occupationDecouverte] || '—'}</dd>
-			<dt>Découvreurs</dt><dd>{(nid.decouvreurs || []).join(', ') || nid.decouvreurTexte || '—'}</dd>
-			<dt>Découverte</dt><dd>{nid.dateDecouverte ? formatDate(nid.dateDecouverte) : nid.anneeDecouverte || nid.dateDecouverteTexte || '—'}</dd>
+			<dt>Découvert par</dt><dd>{(nid.decouvreurs || []).join(', ') || nid.decouvreurTexte || '—'}</dd>
+			<dt>{!nid.dateDecouverte && nid.anneeDecouverte ? 'Découvert en' : 'Découvert le'}</dt><dd>{nid.dateDecouverte ? formatDate(nid.dateDecouverte) : nid.anneeDecouverte || nid.dateDecouverteTexte || '—'}</dd>
 			<dt>À contrôler</dt><dd>{nid.aControler ? 'Oui' : 'Non'}</dd>
 			<dt>Remarque</dt><dd>{nid.remarque || '—'}</dd>
 		</dl>

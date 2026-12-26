@@ -75,9 +75,9 @@ export async function exporterExcel() {
 			}
 			Object.assign(ligne, {
 				'Arbre porteur': essences.get(n.arbre) || n.arbre,
-				Découvreurs: (n.decouvreurs || []).join(', '),
-				'Date de découverte': date(n.dateDecouverte),
-				'Année de découverte': n.anneeDecouverte,
+				'Découvert par': (n.decouvreurs || []).join(', '),
+				'Découvert le': date(n.dateDecouverte),
+				'Découvert en': n.anneeDecouverte,
 				'Découverte (texte d’origine)': n.dateDecouverteTexte,
 				'Taille du nid': TAILLES[n.taille] ?? null,
 				'Hauteur (m)': n.hauteurM,

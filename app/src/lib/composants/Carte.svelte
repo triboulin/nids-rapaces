@@ -39,7 +39,6 @@
 			const couche = L.tileLayer(c.url, {
 				maxZoom: 19,
 				maxNativeZoom: c.maxZoom,
-				minZoom: c.minZoom ?? 0,
 				opacity: c.opacite ?? 1,
 				attribution: ATTRIBUTION,
 				crossOrigin: 'anonymous'

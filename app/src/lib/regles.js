@@ -7,6 +7,15 @@ export function cleDate(o) {
 	return o.date || `${o.annee}-00-00`;
 }
 
+/**
+ * Moment de saisie d'une observation, pour lister les plus récentes. Les observations importées ont toutes
+ * la même date de saisie (celle de l'import) : on prend leur date de terrain, ou le milieu de l'année si inconnue.
+ */
+export function cleSaisie(o) {
+	const importee = !o.saisiPar;
+	return (!importee && o.createdAt) || o.date || `${o.annee}-06-30`;
+}
+
 export function trierParDate(observations, decroissant = true) {
 	return [...observations].sort((a, b) =>
 		decroissant ? cleDate(b).localeCompare(cleDate(a)) : cleDate(a).localeCompare(cleDate(b))

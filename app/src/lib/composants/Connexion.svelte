@@ -130,7 +130,7 @@
 
 		<p class="discret rappel">
 			Les données de cette application sont réservées aux membres du groupe et ne doivent pas être transmises à
-			l’extérieur sans l’accord de leur découvreur.
+			l’extérieur sans l’accord de la personne qui les a découverts.
 		</p>
 	</div>
 </div>

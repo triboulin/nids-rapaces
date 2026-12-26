@@ -4,6 +4,7 @@ import {
 	alerteDerangement,
 	bilanSaison,
 	categorieControle,
+	cleSaisie,
 	derniereEspece,
 	derniereOccupation,
 	especesObservees,
@@ -113,6 +114,20 @@ describe('espèce : portée par les observations, pas par le nid', () => {
 		expect(bilanSaison(nid, [obs({ indiceRepro: 15 })], 2025, config).espece).toBeNull();
 		expect(bilanSaison(nid, ctrl, 2025, config).espece).toBeNull();
 		expect(bilanSaison(nid, ctrl, 2024, config).espece).toBe('Buse variable');
+	});
+});
+
+describe('dernières observations saisies', () => {
+	it('importées : date de terrain ou milieu d’année ; saisies dans l’appli : date de saisie', () => {
+		const imp = '2026-12-20T10:00';
+		const o = [
+			{ id: 'vieille', annee: 2021, createdAt: imp },
+			{ id: 'sansDate', annee: 2026, createdAt: imp },
+			{ id: 'juillet', annee: 2026, date: '2026-07-10', createdAt: imp },
+			{ id: 'mars', annee: 2026, date: '2026-03-10', createdAt: imp },
+			{ id: 'appli', annee: 2025, date: '2025-05-01', createdAt: '2026-12-26T09:00', saisiPar: 'X' }
+		];
+		expect(o.sort((a, b) => cleSaisie(b).localeCompare(cleSaisie(a))).map((x) => x.id)).toEqual(['appli', 'juillet', 'sansDate', 'mars', 'vieille']);
 	});
 });
 

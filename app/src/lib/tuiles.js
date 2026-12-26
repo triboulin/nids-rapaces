@@ -22,7 +22,7 @@ export const COUCHES = {
 	foret: {
 		nom: 'Forêts (BD Forêt)',
 		url: `${WMTS}&LAYER=LANDCOVER.FORESTINVENTORY.V2&STYLE=normal&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`,
-		maxZoom: 18,
+		maxZoom: 16,
 		ko: 15,
 		opacite: 0.5
 	},
@@ -30,7 +30,7 @@ export const COUCHES = {
 		nom: 'Cadastre',
 		url: `${WMTS}&LAYER=CADASTRALPARCELS.PARCELLAIRE_EXPRESS&STYLE=PCI%20vecteur&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`,
 		maxZoom: 19,
-		minZoom: 13,
+		minZoom: 13, // pour le téléchargement hors ligne seulement : pas de parcelles en dessous
 		ko: 10
 	}
 };

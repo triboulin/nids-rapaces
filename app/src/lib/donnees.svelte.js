@@ -36,6 +36,8 @@ class Donnees {
 	);
 
 	#desabonnements = [];
+	// Compte en cours d'activation (voir activerInvitation)
+	activation = false;
 
 	demarrer() {
 		// Mode démo, uniquement en développement : données d'un fichier de sauvegarde, en lecture seule
@@ -70,7 +72,11 @@ class Donnees {
 	#suivreProfil(u) {
 		const stop = onSnapshot(
 			doc(db, 'users', u.uid),
+			{ includeMetadataChanges: true },
 			(s) => {
+				// Profil créé à l'instant mais pas encore reçu par le serveur : il refuserait la lecture des données.
+				// On attend sa confirmation, qui déclenche un nouvel appel.
+				if (this.activation && s.metadata.hasPendingWrites) return;
 				const avant = this.profil?.role;
 				this.profil = s.exists() ? { ...s.data(), uid: u.uid } : null;
 				if (this.profil && this.profil.role !== avant) this.#suivreDonnees();
@@ -84,12 +90,24 @@ class Donnees {
 	}
 
 	#abonnementsDonnees = [];
+	#relance = null;
+	#essais = 0;
 
 	#suivreDonnees() {
 		this.#abonnementsDonnees.forEach((f) => f());
 		this.#abonnementsDonnees = [];
+		clearTimeout(this.#relance);
+		this.#relance = null;
 		const opts = { includeMetadataChanges: true };
-		const err = (e) => console.error(e);
+		// Une écoute en erreur est définitivement arrêtée par Firestore : on se réabonne, quelques fois au plus
+		const err = (e) => {
+			console.error(e);
+			if (this.#relance || this.#essais >= 5) return;
+			this.#relance = setTimeout(() => {
+				this.#relance = null;
+				if (this.profil) this.#suivreDonnees();
+			}, 1000 * 2 ** this.#essais++);
+		};
 		const suivre = (nom, cb) =>
 			this.#abonnementsDonnees.push(onSnapshot(collection(db, nom), opts, cb, err));
 
@@ -130,6 +148,9 @@ class Donnees {
 	}
 
 	#arreter() {
+		clearTimeout(this.#relance);
+		this.#relance = null;
+		this.#essais = 0;
 		this.#desabonnements.forEach((f) => f());
 		this.#desabonnements = [];
 		this.#abonnementsDonnees.forEach((f) => f());

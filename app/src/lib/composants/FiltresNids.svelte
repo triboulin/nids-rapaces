@@ -54,7 +54,7 @@
 			</select>
 		</div>
 		<div>
-			<label for="f-dec">Découvreur</label>
+			<label for="f-dec">Découvert par</label>
 			<select id="f-dec" bind:value={filtres.decouvreur}>
 				<option value="">Tous</option>
 				{#each decouvreurs as d (d)}<option>{d}</option>{/each}

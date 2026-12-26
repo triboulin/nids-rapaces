@@ -12,6 +12,7 @@ import {
 import { clearIndexedDbPersistence, deleteDoc, doc, getDoc, setDoc, terminate } from 'firebase/firestore';
 import { auth, db } from './firebase.js';
 import { attente } from './attente.svelte.js';
+import { donnees } from './donnees.svelte.js';
 
 const MESSAGES = {
 	'auth/invalid-credential': 'E-mail ou mot de passe incorrect.',
@@ -80,13 +81,18 @@ export async function activerInvitation(nom) {
 	const inv = await getDoc(doc(db, 'invitations', email));
 	if (!inv.exists()) return false;
 	const { role, personne = null, nom: nomInvitation } = inv.data();
-	await setDoc(doc(db, 'users', u.uid), {
-		email,
-		nom: nom?.trim() || nomInvitation || email,
-		role,
-		personne,
-		createdAt: new Date().toISOString()
-	});
+	donnees.activation = true;
+	try {
+		await setDoc(doc(db, 'users', u.uid), {
+			email,
+			nom: nom?.trim() || nomInvitation || email,
+			role,
+			personne,
+			createdAt: new Date().toISOString()
+		});
+	} finally {
+		donnees.activation = false;
+	}
 	await deleteDoc(doc(db, 'invitations', email));
 	return true;
 }
