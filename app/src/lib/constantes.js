@@ -78,10 +78,12 @@ export const CATEGORIES = {
 	couple: { libelle: 'Nid occupé', bilan: 'Nid occupé', couleur: '#e8590c' },
 	autre: { libelle: 'Contrôlé, non occupé', bilan: 'Contrôlé, non occupé', couleur: '#7048e8' }
 };
-// Sur les cartes, s'ajoutent les nids sans contrôle dans la saison
+// Sur les cartes, s'ajoutent les nids sans contrôle dans la saison. L'ordre est celui des légendes.
 export const CATEGORIES_CARTE = {
-	...CATEGORIES,
-	non_controle: { libelle: 'Non contrôlé', couleur: '#868e96' }
+	non_controle: { libelle: 'Non contrôlé', couleur: '#868e96' },
+	autre: CATEGORIES.autre,
+	couple: CATEGORIES.couple,
+	jeunes: CATEGORIES.jeunes
 };
 
 // Valeurs par défaut si config/app n'existe pas encore
