@@ -1,6 +1,7 @@
 // Filtres des nids, partagés entre la liste et la carte. Gardés dans l'URL pour pouvoir
 // revenir en arrière ou partager une recherche.
 import { bilanSaison, dernierControle, especesConnues, estActif } from './regles.js';
+import { ETATS, STATUTS_BOISEMENT } from './constantes.js';
 
 export const FILTRES_VIDES = {
 	q: '',
@@ -13,6 +14,32 @@ export const FILTRES_VIDES = {
 	aControler: '',
 	tri: 'code'
 };
+
+/** Choix du filtre « bilan de la saison » */
+export const FILTRE_BILAN = {
+	non_controle: 'Pas encore contrôlé',
+	controle: 'Contrôlé',
+	occupe: 'Occupé (avec ou sans jeunes)',
+	jeunes: 'Jeunes au nid',
+	couple: 'Occupé, sans jeunes au nid',
+	autre: 'Contrôlé, non occupé'
+};
+/** Choix du filtre « état du nid » qui regroupent plusieurs états */
+export const FILTRE_ETAT = { actifs: 'En place ou à rechercher', inactifs: 'Disparus ou archivés', tous: 'Tous les nids' };
+
+/** Critères actifs en clair, pour garder dans un export ce qui a été sélectionné */
+export function decrireFiltres(f, annee) {
+	return [
+		['Recherche', f.q?.trim()],
+		['Espèce déjà vue sur le nid', f.espece === '__inconnue' ? 'Aucune espèce notée' : f.espece],
+		['État du nid', FILTRE_ETAT[f.etat] ?? ETATS[f.etat]?.libelle ?? f.etat],
+		['Commune', f.commune],
+		['Statut du boisement', STATUTS_BOISEMENT[f.statut] ?? f.statut],
+		['Découvert par', f.decouvreur],
+		[`Bilan de la saison ${annee}`, FILTRE_BILAN[f.bilan] ?? f.bilan],
+		['Marqués « à contrôler »', f.aControler === '1' ? 'Oui' : '']
+	].filter(([, v]) => v);
+}
 
 export function lireFiltres(url) {
 	const f = { ...FILTRES_VIDES };

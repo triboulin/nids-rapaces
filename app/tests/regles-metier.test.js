@@ -13,7 +13,7 @@ import {
 	suiviSaisons
 } from '../src/lib/regles.js';
 import { pointsAnnee } from '../src/lib/affichage.js';
-import { filtrerNids } from '../src/lib/filtres.js';
+import { decrireFiltres, filtrerNids, FILTRES_VIDES } from '../src/lib/filtres.js';
 import { CONFIG_DEFAUT } from '../src/lib/constantes.js';
 
 const config = {
@@ -258,4 +258,16 @@ describe('filtres des nids', () => {
 		expect(f({ bilan: 'non_controle' })).toEqual(['C_x_01']);
 	});
 	it('à contrôler', () => expect(f({ aControler: '1' })).toEqual(['C_x_01']));
+});
+
+describe('critères de sélection en clair (export)', () => {
+	it('seulement les filtres actifs, avec leurs libellés', () => {
+		expect(decrireFiltres(FILTRES_VIDES, 2026)).toEqual([['État du nid', 'En place ou à rechercher']]);
+		expect(decrireFiltres({ ...FILTRES_VIDES, etat: 'tous', commune: 'AUXY', bilan: 'jeunes', espece: '__inconnue' }, 2025)).toEqual([
+			['Espèce déjà vue sur le nid', 'Aucune espèce notée'],
+			['État du nid', 'Tous les nids'],
+			['Commune', 'AUXY'],
+			['Bilan de la saison 2025', 'Jeunes au nid']
+		]);
+	});
 });

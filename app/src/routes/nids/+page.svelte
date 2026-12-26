@@ -4,11 +4,13 @@
 	import { donnees } from '#lib/donnees.svelte.js';
 	import { CATEGORIES, ETATS } from '#lib/constantes.js';
 	import { saison } from '#lib/saison.svelte.js';
-	import { filtrerNids, lireFiltres, versRecherche } from '#lib/filtres.js';
+	import { decrireFiltres, filtrerNids, lireFiltres, versRecherche } from '#lib/filtres.js';
 	import { bilanSaison, formatDate } from '#lib/regles.js';
 	import { libelleBilan, libelleEspece, libelleLieu, pointsAnnee, texteJeunes, textePoussins } from '#lib/affichage.js';
 	import FiltresNids from '#lib/composants/FiltresNids.svelte';
 	import Carte from '#lib/composants/Carte.svelte';
+	import { exporterExcel } from '#lib/export.js';
+	import { notifications } from '#lib/notifications.svelte.js';
 	import { maPosition } from '#lib/position.svelte.js';
 	import { formatDistance } from '#lib/geo.js';
 
@@ -51,6 +53,20 @@
 		return { texte: `${texte} ${annee}`, couleur: CATEGORIES[b.categorie].couleur };
 	}
 
+	let exportEnCours = $state(false);
+	async function exporter() {
+		exportEnCours = true;
+		try {
+			const r = await exporterExcel({ nids: resultats.map((x) => x.nid), criteres: decrireFiltres(filtres, saison.annee) });
+			notifications.succes(`Export prêt : ${r.nids} nid${r.nids > 1 ? 's' : ''}, ${r.controles} observation${r.controles > 1 ? 's' : ''}`);
+		} catch (e) {
+			console.error(e);
+			notifications.erreur('Échec de l’export');
+		} finally {
+			exportEnCours = false;
+		}
+	}
+
 	function basculerCarte() {
 		afficherCarte = !afficherCarte;
 		localStorage.setItem('nids.listeCarte', afficherCarte ? '1' : '0');
@@ -85,6 +101,11 @@
 		<button class="lien" onclick={basculerCarte}>{afficherCarte ? 'Masquer la carte' : 'Afficher la carte'}</button>
 	{/if}
 </div>
+{#if resultats.length}
+	<button class="secondaire petit export" onclick={exporter} disabled={exportEnCours}>
+		{exportEnCours ? 'Préparation…' : `Exporter ${resultats.length > 1 ? `ces ${resultats.length} nids` : 'ce nid'} (Excel)`}
+	</button>
+{/if}
 {#if filtres.tri === 'proche'}
 	{#if maPosition.recherche}<p class="discret">Recherche de votre position…</p>
 	{:else if maPosition.erreur}<p class="alerte attention">{maPosition.erreur}</p>{/if}
@@ -164,6 +185,9 @@
 		padding: 0.2rem 0;
 		color: var(--vert);
 		font-weight: 600;
+	}
+	.export {
+		margin-bottom: 0.6rem;
 	}
 	.sans-pos {
 		margin: 0 0 0.3rem;

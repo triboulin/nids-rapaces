@@ -45,66 +45,73 @@ function horodatage() {
 	return new Date().toISOString().slice(0, 16).replace('T', '_').replace(':', 'h');
 }
 
-/** Classeur Excel : une feuille par type d'objet, une information par colonne */
-export async function exporterExcel() {
+/**
+ * Classeur Excel : une feuille par type d'objet, une information par colonne.
+ * selection : { nids, criteres } pour n'exporter que ces nids (dans l'ordre donné) avec leurs observations et leurs
+ * états ; `criteres` ([[nom, valeur]]) est recopié dans une feuille « Sélection ». Sans selection : toute la base.
+ */
+export async function exporterExcel(selection = null) {
 	const XLSX = await import('xlsx');
-	const { nids, observations, etats, coords, config, controlesParNid, nidsParCode, estParticipant } = donnees;
+	const codes = selection && new Set(selection.nids.map((n) => n.code));
+	const garder = (liste) => (codes ? liste.filter((x) => codes.has(x.nidId)) : liste);
+	const nids = selection?.nids ?? [...donnees.nids].sort((a, b) => a.code.localeCompare(b.code));
+	const observations = garder(donnees.observations);
+	const etats = garder(donnees.etats);
+	const { coords, config, controlesParNid, nidsParCode, estParticipant } = donnees;
 	const essences = new Map(config.essences.map((e) => [e.code, e.nom]));
 
-	const lignesNids = [...nids]
-		.sort((a, b) => a.code.localeCompare(b.code))
-		.map((n) => {
-			const ctrl = controlesParNid.get(n.code) || [];
-			const dernier = dernierControle(ctrl);
-			const esp = derniereEspece(n, ctrl);
-			const c = coords.get(n.code);
-			const l93 = c ? versLambert93(c.lat, c.lon) : null;
-			const ligne = {
-				Code: n.code,
-				Commune: n.commune,
-				'Lieu-dit': n.lieuDit,
-				'Nom du boisement': n.boisement,
-				'Statut du boisement': STATUTS_BOISEMENT[n.statutBoisement] ?? null,
-				Parcelle: n.parcelle
-			};
-			if (estParticipant) {
-				Object.assign(ligne, {
-					Latitude: c?.lat ?? null,
-					Longitude: c?.lon ?? null,
-					'X Lambert 93': l93 ? Math.round(l93.x) : null,
-					'Y Lambert 93': l93 ? Math.round(l93.y) : null,
-					'Précision GPS (m)': c?.precisionM ?? null
-				});
-			}
+	const lignesNids = nids.map((n) => {
+		const ctrl = controlesParNid.get(n.code) || [];
+		const dernier = dernierControle(ctrl);
+		const esp = derniereEspece(n, ctrl);
+		const c = coords.get(n.code);
+		const l93 = c ? versLambert93(c.lat, c.lon) : null;
+		const ligne = {
+			Code: n.code,
+			Commune: n.commune,
+			'Lieu-dit': n.lieuDit,
+			'Nom du boisement': n.boisement,
+			'Statut du boisement': STATUTS_BOISEMENT[n.statutBoisement] ?? null,
+			Parcelle: n.parcelle
+		};
+		if (estParticipant) {
 			Object.assign(ligne, {
-				'Arbre porteur': essences.get(n.arbre) || n.arbre,
-				'Découvert par': (n.decouvreurs || []).join(', '),
-				'Découvert le': date(n.dateDecouverte),
-				'Découvert en': n.anneeDecouverte,
-				'Découverte (texte d’origine)': n.dateDecouverteTexte,
-				'Taille du nid': TAILLES[n.taille] ?? null,
-				'Hauteur (m)': n.hauteurM,
-				Topographie: n.topographie,
-				Orientation: n.orientation,
-				Lierre: OUI_NON[n.lierre] ?? null,
-				'Occupé à la découverte': OUI_NON[n.occupationDecouverte] ?? null,
-				'Dernière espèce vue': esp && !esp.origine ? esp.espece : null,
-				'Vue en': esp?.annee ?? null,
-				'Espèces observées': especesObservees(ctrl).map((e) => `${e.espece} (${e.annees.join(', ')})`).join(' ; ') || null,
-				'Espèce du fichier d’origine': n.espece ?? null,
-				'Certitude (fichier d’origine)': n.espece ? (CERTITUDES[n.certitudeEspece] ?? null) : null,
-				État: ETATS[n.etat]?.libelle ?? n.etat,
-				'Date de l’état': date(n.etatDate),
-				'Commentaire état': n.etatCommentaire,
-				'Nombre de contrôles': ctrl.length,
-				'Dernier contrôle': dernier ? date(dernier.date) || dernier.annee : null,
-				'Dernière année occupée': derniereOccupation(n, ctrl, config),
-				'À contrôler': n.aControler ? 'Oui' : null,
-				Remarque: n.remarque,
-				'Saisi par': saisiPar(n)
+				Latitude: c?.lat ?? null,
+				Longitude: c?.lon ?? null,
+				'X Lambert 93': l93 ? Math.round(l93.x) : null,
+				'Y Lambert 93': l93 ? Math.round(l93.y) : null,
+				'Précision GPS (m)': c?.precisionM ?? null
 			});
-			return ligne;
+		}
+		Object.assign(ligne, {
+			'Arbre porteur': essences.get(n.arbre) || n.arbre,
+			'Découvert par': (n.decouvreurs || []).join(', '),
+			'Découvert le': date(n.dateDecouverte),
+			'Découvert en': n.anneeDecouverte,
+			'Découverte (texte d’origine)': n.dateDecouverteTexte,
+			'Taille du nid': TAILLES[n.taille] ?? null,
+			'Hauteur (m)': n.hauteurM,
+			Topographie: n.topographie,
+			Orientation: n.orientation,
+			Lierre: OUI_NON[n.lierre] ?? null,
+			'Occupé à la découverte': OUI_NON[n.occupationDecouverte] ?? null,
+			'Dernière espèce vue': esp && !esp.origine ? esp.espece : null,
+			'Vue en': esp?.annee ?? null,
+			'Espèces observées': especesObservees(ctrl).map((e) => `${e.espece} (${e.annees.join(', ')})`).join(' ; ') || null,
+			'Espèce du fichier d’origine': n.espece ?? null,
+			'Certitude (fichier d’origine)': n.espece ? (CERTITUDES[n.certitudeEspece] ?? null) : null,
+			État: ETATS[n.etat]?.libelle ?? n.etat,
+			'Date de l’état': date(n.etatDate),
+			'Commentaire état': n.etatCommentaire,
+			'Nombre de contrôles': ctrl.length,
+			'Dernier contrôle': dernier ? date(dernier.date) || dernier.annee : null,
+			'Dernière année occupée': derniereOccupation(n, ctrl, config),
+			'À contrôler': n.aControler ? 'Oui' : null,
+			Remarque: n.remarque,
+			'Saisi par': saisiPar(n)
 		});
+		return ligne;
+	});
 
 	const lignesControles = trierParDate(observations, false).map((o) => {
 		const n = nidsParCode.get(o.nidId);
@@ -176,6 +183,7 @@ export async function exporterExcel() {
 
 	const wb = XLSX.utils.book_new();
 	const ajouter = (lignes, nom) => {
+		if (!lignes.length) return; // sélection sans observation, par exemple
 		const ws = XLSX.utils.json_to_sheet(lignes, { cellDates: true, dateNF: 'dd/mm/yyyy' });
 		const entetes = Object.keys(lignes[0] || {});
 		ws['!cols'] = entetes.map((h) => ({
@@ -189,12 +197,22 @@ export async function exporterExcel() {
 	ajouter(lignesSaisons, 'Bilans par saison');
 	ajouter(lignesEtats, 'Historique des états');
 	ajouter(lignesIndices, 'Indices de reproduction');
+	if (selection) {
+		ajouter(
+			[...selection.criteres, ['Nombre de nids', nids.length], ['Exporté le', new Date().toLocaleDateString('fr-FR')]].map(
+				([Critère, Valeur]) => ({ Critère, Valeur })
+			),
+			'Sélection'
+		);
+	}
 	const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx', cellDates: true });
 	telechargerFichier(
 		new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
-		`nids-rapaces_${horodatage()}.xlsx`
+		`nids-rapaces${selection ? '_selection' : ''}_${horodatage()}.xlsx`
 	);
-	noterExport(donnees.profil, 'excel', `${lignesNids.length} nids, ${lignesControles.length} observations, ${estParticipant ? 'avec' : 'sans'} les positions`);
+	const contenu = `${lignesNids.length} nids, ${lignesControles.length} observations, ${estParticipant ? 'avec' : 'sans'} les positions`;
+	const criteres = selection?.criteres.map(([, v]) => v).join(', ');
+	noterExport(donnees.profil, 'excel', selection ? `Sélection : ${contenu} (${criteres})` : `Tout : ${contenu}`);
 	return { nids: lignesNids.length, controles: lignesControles.length };
 }
 

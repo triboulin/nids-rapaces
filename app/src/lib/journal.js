@@ -66,7 +66,7 @@ export async function noterOuverture(profil) {
 	}
 }
 
-/** type : 'excel' (export complet), 'requete' (tableau croisé) ou 'sauvegarde' */
+/** type : 'excel' (base ou sélection de nids), 'requete' (tableau croisé) ou 'sauvegarde' */
 export function noterExport(profil, type, detail) {
 	noter('journalExports', profil, { type, detail: detail.slice(0, 200) });
 }

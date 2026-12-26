@@ -1,7 +1,7 @@
 <script>
 	import { donnees } from '#lib/donnees.svelte.js';
 	import { ETATS, STATUTS_BOISEMENT } from '#lib/constantes.js';
-	import { valeursDistinctes, FILTRES_VIDES } from '#lib/filtres.js';
+	import { valeursDistinctes, FILTRE_BILAN, FILTRE_ETAT, FILTRES_VIDES } from '#lib/filtres.js';
 	import { estActif } from '#lib/regles.js';
 	import { saison } from '#lib/saison.svelte.js';
 
@@ -48,9 +48,7 @@
 		<div>
 			<label for="f-etat">État du nid</label>
 			<select id="f-etat" bind:value={filtres.etat}>
-				<option value="actifs">En place ou à rechercher</option>
-				<option value="inactifs">Disparus ou archivés</option>
-				<option value="tous">Tous les nids</option>
+				{#each Object.entries(FILTRE_ETAT) as [k, v] (k)}<option value={k}>{v}</option>{/each}
 				{#each Object.entries(ETATS) as [k, v] (k)}<option value={k}>{v.libelle}</option>{/each}
 			</select>
 		</div>
@@ -79,12 +77,7 @@
 			<label for="f-bilan">Bilan de la saison {saison.annee}</label>
 			<select id="f-bilan" bind:value={filtres.bilan}>
 				<option value="">Tous</option>
-				<option value="non_controle">Pas encore contrôlé</option>
-				<option value="controle">Contrôlé</option>
-				<option value="occupe">Occupé (avec ou sans jeunes)</option>
-				<option value="jeunes">Jeunes au nid</option>
-				<option value="couple">Occupé, sans jeunes au nid</option>
-				<option value="autre">Contrôlé, non occupé</option>
+				{#each Object.entries(FILTRE_BILAN) as [k, v] (k)}<option value={k}>{v}</option>{/each}
 			</select>
 		</div>
 		<div>

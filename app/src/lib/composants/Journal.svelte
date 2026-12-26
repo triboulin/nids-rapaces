@@ -16,7 +16,7 @@
 	const TYPES = {
 		connexion: 'Connexion',
 		ouverture: 'Ouverture de l’appli',
-		excel: 'Export Excel complet',
+		excel: 'Export Excel',
 		requete: 'Export d’une requête',
 		sauvegarde: 'Sauvegarde complète'
 	};
