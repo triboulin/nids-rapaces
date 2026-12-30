@@ -215,7 +215,7 @@
 			<dt>Topographie</dt><dd>{nid.topographie || '—'}</dd>
 			<dt>Orientation</dt><dd>{nid.orientation || '—'}</dd>
 			<dt>Lierre</dt><dd>{OUI_NON[nid.lierre] || '—'}</dd>
-			<dt>Occupé à la découverte</dt><dd>{OUI_NON[nid.occupationDecouverte] || '—'}</dd>
+			<dt>Indices d’occupation à la découverte du nid</dt><dd>{OUI_NON[nid.occupationDecouverte] || '—'}</dd>
 			<dt>Découvert par</dt><dd>{(nid.decouvreurs || []).join(', ') || nid.decouvreurTexte || '—'}</dd>
 			<dt>{!nid.dateDecouverte && nid.anneeDecouverte ? 'Découvert en' : 'Découvert le'}</dt><dd>{nid.dateDecouverte ? formatDate(nid.dateDecouverte) : nid.anneeDecouverte || nid.dateDecouverteTexte || '—'}</dd>
 			<dt>À contrôler</dt><dd>{nid.aControler ? 'Oui' : 'Non'}</dd>
@@ -258,6 +258,7 @@
 	}
 	.liens {
 		display: flex;
+		align-items: center;
 		gap: 1.2rem;
 		margin: -0.2rem 0 0.8rem;
 	}

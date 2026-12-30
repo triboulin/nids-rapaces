@@ -37,6 +37,11 @@
 	// svelte-ignore state_referenced_locally
 	let codeManuel = $state(!creation);
 	let saisieL93 = $state(false);
+	// Coordonnées tapées : la position n'existe qu'une fois les deux valeurs remplies (la carte refuse un point incomplet)
+	// svelte-ignore state_referenced_locally
+	let latSaisie = $state(positionInitiale?.lat ?? null);
+	// svelte-ignore state_referenced_locally
+	let lonSaisie = $state(positionInitiale?.lon ?? null);
 	let x93 = $state('');
 	let y93 = $state('');
 	let nouveauDecouvreur = $state('');
@@ -57,6 +62,8 @@
 	let sourceCommune = $state('');
 	async function definirPosition(p) {
 		position = p;
+		latSaisie = p?.lat ?? null;
+		lonSaisie = p?.lon ?? null;
 		if (!creation || !p || (f.commune && f.commune !== communeAuto)) return;
 		const c = await communeDuPoint(p.lat, p.lon, { nids: donnees.nids, coords: donnees.coords });
 		if (c && (!f.commune || f.commune === communeAuto)) {
@@ -67,6 +74,11 @@
 
 	function choisirSurCarte(p) {
 		definirPosition({ ...p, precisionM: null, source: 'carte' });
+	}
+
+	function appliquerLatLon() {
+		if (latSaisie == null || lonSaisie == null || Math.abs(latSaisie) > 90 || Math.abs(lonSaisie) > 180) position = null;
+		else definirPosition({ lat: latSaisie, lon: lonSaisie, precisionM: null, source: 'saisie' });
 	}
 
 	function appliquerL93() {
@@ -90,7 +102,8 @@
 		if (!/^[A-Za-z0-9_-]{3,40}$/.test(f.code)) return (erreur = 'Code invalide (lettres, chiffres, « _ » uniquement).');
 		if (codes.has(f.code)) return (erreur = `Le code ${f.code} est déjà pris par un nid, ou l’a été.`);
 		if (!f.commune.trim()) return (erreur = 'Indiquez la commune.');
-		if (position && (Math.abs(position.lat) > 90 || Math.abs(position.lon) > 180)) return (erreur = 'Position invalide.');
+		if ((latSaisie == null) !== (lonSaisie == null)) return (erreur = 'Indiquez la latitude et la longitude, ou aucune des deux.');
+		if (latSaisie != null && !position) return (erreur = 'Position invalide.');
 		const fiche = {
 			...$state.snapshot(f),
 			commune: f.commune.trim().toUpperCase(),
@@ -128,7 +141,7 @@
 			<p class="discret">
 				{position.lat}, {position.lon} · L93 {Math.round(l93.x)} / {Math.round(l93.y)}
 				{#if position.precisionM}· ± {position.precisionM} m{/if}
-				<button type="button" class="secondaire petit" onclick={() => (position = null)}>Effacer</button>
+				<button type="button" class="secondaire petit" onclick={() => definirPosition(null)}>Effacer</button>
 			</p>
 		{/if}
 		<label class="case"><input type="checkbox" bind:checked={saisieL93} /> Saisir des coordonnées</label>
@@ -136,13 +149,11 @@
 			<div class="ligne">
 				<div>
 					<label for="lat">Latitude (décimal)</label>
-					<input id="lat" type="number" step="any" value={position?.lat ?? ''}
-						onchange={(e) => (position = { ...(position || {}), lat: Number(e.currentTarget.value), source: 'saisie', precisionM: null })} />
+					<input id="lat" type="number" step="any" bind:value={latSaisie} onchange={appliquerLatLon} />
 				</div>
 				<div>
 					<label for="lon">Longitude (décimal)</label>
-					<input id="lon" type="number" step="any" value={position?.lon ?? ''}
-						onchange={(e) => (position = { ...(position || {}), lon: Number(e.currentTarget.value), source: 'saisie', precisionM: null })} />
+					<input id="lon" type="number" step="any" bind:value={lonSaisie} onchange={appliquerLatLon} />
 				</div>
 			</div>
 			<div class="ligne">
@@ -258,7 +269,7 @@
 				</select>
 			</div>
 		</div>
-		<label for="occ">Occupé à la découverte</label>
+		<label for="occ">Indices d’occupation à la découverte du nid</label>
 		<select id="occ" bind:value={f.occupationDecouverte}>
 			<option value="">—</option>
 			{#each Object.entries(OUI_NON) as [k, v] (k)}<option value={k}>{v}</option>{/each}

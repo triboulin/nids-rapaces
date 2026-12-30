@@ -94,7 +94,7 @@ export async function exporterExcel(selection = null) {
 			Topographie: n.topographie,
 			Orientation: n.orientation,
 			Lierre: OUI_NON[n.lierre] ?? null,
-			'Occupé à la découverte': OUI_NON[n.occupationDecouverte] ?? null,
+			'Indices d’occupation à la découverte du nid': OUI_NON[n.occupationDecouverte] ?? null,
 			'Dernière espèce vue': esp && !esp.origine ? esp.espece : null,
 			'Vue en': esp?.annee ?? null,
 			'Espèces observées': especesObservees(ctrl).map((e) => `${e.espece} (${e.annees.join(', ')})`).join(' ; ') || null,
