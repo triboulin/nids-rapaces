@@ -18,6 +18,7 @@ nids, observations datées, états historisés, carte IGN, synthèse de saison, 
 | `invitations/{email}` | invitations en attente, avec le rôle prévu | admins | admins |
 | `usage/{jour}` | compteurs de consommation du jour (ouvertures, lectures, écritures, personnes), estimés par les appareils | admins | chacun ajoute les siens |
 | `journalConnexions/{id}`, `journalExports/{id}` | qui s'est connecté ou a exporté, quand, sur quel type d'appareil ; écrit par les appareils, effacé au bout d'un an | admins | chacun ajoute les siennes ; jamais modifiées |
+| `journalSaisies/{id}` | qui a créé, modifié ou supprimé un nid ou une observation, quand, et ce qui a changé (jamais les coordonnées) ; écrit par les appareils, effacé au bout d'un an | admins | chaque participant ajoute les siennes ; jamais modifiées |
 | `config/app` | espèces, personnes, essences, seuils, périodes sensibles | tous | admins |
 
 Rôles : **lecteur externe** (tout sauf les positions, pas de carte), **participant** (tout, saisit, modifie ses

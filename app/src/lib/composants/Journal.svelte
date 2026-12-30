@@ -1,8 +1,9 @@
 <script>
-	// Journal des connexions et des exports (administration)
+	// Journal des saisies, des connexions et des exports (administration)
 	import { onMount } from 'svelte';
 	import { collection, deleteDoc, getDocs, limit, orderBy, query, startAfter, Timestamp, where } from 'firebase/firestore';
 	import { db } from '#lib/firebase.js';
+	import { donnees } from '#lib/donnees.svelte.js';
 	import { usage } from '#lib/usage.js';
 
 	let { utilisateurs = [] } = $props();
@@ -10,10 +11,19 @@
 	const PAGE = 50;
 	const CONSERVATION_JOURS = 366; // les règles refusent d'effacer une entrée de moins de 365 jours
 	const JOURNAUX = {
+		journalSaisies: { titre: 'Saisies', vide: 'Aucune saisie enregistrée pour l’instant.' },
 		journalConnexions: { titre: 'Connexions', vide: 'Aucune connexion enregistrée pour l’instant.' },
 		journalExports: { titre: 'Exports', vide: 'Aucun export enregistré pour l’instant.' }
 	};
 	const TYPES = {
+		nid_cree: 'Nouveau nid',
+		nid_modifie: 'Nid modifié',
+		nid_etat: 'Changement d’état',
+		obs_creee: 'Nouvelle observation',
+		obs_modifiee: 'Observation modifiée',
+		obs_supprimee: 'Observation supprimée',
+		rattachement: 'Données importées rattachées',
+		restauration: 'Restauration d’une sauvegarde',
 		connexion: 'Connexion',
 		ouverture: 'Ouverture de l’appli',
 		excel: 'Export Excel',
@@ -22,6 +32,7 @@
 	};
 
 	let journaux = $state({
+		journalSaisies: { lignes: null, suite: null, erreur: '' },
 		journalConnexions: { lignes: null, suite: null, erreur: '' },
 		journalExports: { lignes: null, suite: null, erreur: '' }
 	});
@@ -88,7 +99,10 @@
 									{#if horsLigne(l)}<div class="discret">reçu le {quand(l.recu.toDate())}</div>{/if}
 								</td>
 								<td>{noms.get(l.uid) || l.nom}</td>
-								<td>{TYPES[l.type] ?? l.type}{#if l.detail}<div class="discret">{l.detail}</div>{/if}</td>
+								<td class={{ 'large': nom === 'journalSaisies' }}>
+									{TYPES[l.type] ?? l.type}{#if l.nidId}&nbsp;: <a href="/nids/{encodeURIComponent(l.nidId)}">{donnees.nidsParId.get(l.nidId)?.code ?? l.nidCode}</a>{/if}
+									{#if l.detail}<div class="discret">{l.detail}</div>{/if}
+								</td>
 								<td>{l.appareil}</td>
 							</tr>
 						{/each}
@@ -103,6 +117,14 @@
 	</div>
 {/each}
 <p class="discret">
+	Les saisies faites avant l’arrivée de ce journal n’y figurent pas. Une position modifiée est signalée, sans les coordonnées.
 	« Connexion » : la personne s’est identifiée. « Ouverture » : première ouverture de la journée sur un appareil déjà connecté.
 	Les tentatives de personnes sans invitation n’apparaissent pas. Entrées effacées au bout d’un an.
 </p>
+
+<style>
+	/* sur téléphone, le tableau défile plutôt que d'écraser le détail des saisies */
+	td.large {
+		min-width: 16rem;
+	}
+</style>

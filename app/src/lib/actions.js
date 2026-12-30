@@ -5,9 +5,19 @@ import { db, auth } from './firebase.js';
 import { attente } from './attente.svelte.js';
 import { donnees } from './donnees.svelte.js';
 import { aujourdhui } from './regles.js';
+import { noterSaisie } from './journal.js';
+import {
+	detailEtat,
+	detailModificationNid,
+	detailModificationObservation,
+	detailNouveauNid,
+	detailObservation
+} from './saisies.js';
 
 const maintenant = () => new Date().toISOString();
 const uid = () => auth.currentUser?.uid ?? null;
+const journal = (type, nidId, detail, code = donnees.codeNid(nidId)) =>
+	noterSaisie(donnees.profil, type, { id: nidId, code }, detail);
 
 function nettoyer(obj) {
 	const r = {};
@@ -49,6 +59,7 @@ export function creerNid(fiche, position) {
 		b.set(doc(db, 'coords', code), { ...position, createdBy: uid(), updatedAt: maintenant() });
 	}
 	b.set(doc(collection(db, 'etats')), entreeEtat(code, fiche.etat, 'Création du nid'));
+	journal('nid_cree', code, () => detailNouveauNid(fiche, position), code);
 	return attente.suivre(b.commit(), `Nouveau nid ${code}`, position ? 3 : 2);
 }
 
@@ -70,6 +81,8 @@ export function modifierNid(id, fiche, position, positionExistante) {
 			b.set(doc(db, 'coords', id), { ...position, createdBy: fiche.createdBy ?? uid(), updatedAt: maintenant() });
 		}
 	}
+	const avant = donnees.nidsParId.get(id);
+	journal('nid_modifie', id, () => detailModificationNid(avant, reste, Boolean(position), Boolean(positionExistante)), fiche.code);
 	return attente.suivre(b.commit(), `Modification du nid ${fiche.code}`, position ? 2 : 1);
 }
 
@@ -84,6 +97,8 @@ export function changerEtat(id, etat, commentaire, date) {
 		updatedBy: uid()
 	});
 	b.set(doc(collection(db, 'etats')), entreeEtat(id, etat, commentaire, date));
+	const avant = donnees.nidsParId.get(id);
+	journal('nid_etat', id, () => detailEtat(avant, etat, commentaire));
 	return attente.suivre(b.commit(), `État du nid ${donnees.codeNid(id)}`, 2);
 }
 
@@ -110,6 +125,7 @@ export function ajouterControle(obs, nouvelEtat) {
 		});
 		b.set(doc(collection(db, 'etats')), entreeEtat(obs.nidId, nouvelEtat.etat, nouvelEtat.commentaire, obs.date));
 	}
+	journal('obs_creee', obs.nidId, () => detailObservation(obs, nouvelEtat));
 	attente.suivre(b.commit(), `Contrôle du nid ${donnees.codeNid(obs.nidId)}`, nouvelEtat ? 3 : 1);
 	return ref.id;
 }
@@ -118,12 +134,16 @@ export function modifierControle(id, obs) {
 	const b = writeBatch(db);
 	const { createdBy, saisiPar, auteurImport, createdAt, updatedAt, updatedBy, ...reste } = nettoyer(obs);
 	b.update(doc(db, 'observations', id), { ...reste, updatedAt: maintenant(), updatedBy: uid() });
+	const avant = donnees.observations.find((o) => o.id === id);
+	journal('obs_modifiee', obs.nidId, () => detailModificationObservation(avant, reste));
 	return attente.suivre(b.commit(), `Modification d'un contrôle du nid ${donnees.codeNid(obs.nidId)}`);
 }
 
 export function supprimerControle(id, nidId) {
 	const b = writeBatch(db);
 	b.delete(doc(db, 'observations', id));
+	const avant = donnees.observations.find((o) => o.id === id);
+	journal('obs_supprimee', nidId, () => (avant ? detailObservation(avant) : ''));
 	return attente.suivre(b.commit(), `Suppression d'un contrôle du nid ${donnees.codeNid(nidId)}`);
 }
 

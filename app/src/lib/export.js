@@ -2,7 +2,7 @@
 import { collection, doc, getDocs, writeBatch } from 'firebase/firestore';
 import { db } from './firebase.js';
 import { usage } from './usage.js';
-import { noterExport } from './journal.js';
+import { noterExport, noterSaisie } from './journal.js';
 import { donnees } from './donnees.svelte.js';
 import { libelleBilan } from './affichage.js';
 import { versLambert93 } from './geo.js';
@@ -269,6 +269,14 @@ export function lireSauvegarde(texte) {
  * mode 'remplacement' : en plus, supprime les documents absents du fichier (collections choisies).
  */
 export async function restaurer(dump, { collections, mode, progres }) {
+	noterSaisie(
+		donnees.profil,
+		'restauration',
+		null,
+		() =>
+			`${mode === 'remplacement' ? 'remplacement' : 'fusion'} · ${collections.join(', ')}` +
+			(dump.exporteLe ? ` · sauvegarde du ${new Date(dump.exporteLe).toLocaleDateString('fr-FR')}` : '')
+	);
 	const ops = [];
 	for (const nom of collections) {
 		const docs = dump.collections[nom] || {};

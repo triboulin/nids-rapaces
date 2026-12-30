@@ -128,7 +128,7 @@ service cloud.firestore {
       allow delete: if estAdmin();
     }
 
-    // Journal des connexions et des exports : chacun ajoute les siennes, à l'heure du serveur ; seuls les admins
+    // Journal des saisies, des connexions et des exports : chacun ajoute les siennes, à l'heure du serveur ; seuls les admins
     // lisent. Personne ne modifie une entrée, et un admin ne peut effacer que celles de plus d'un an.
     function entreeJournal(types) {
       let e = request.resource.data;
@@ -143,6 +143,25 @@ service cloud.firestore {
     }
     function perimee() {
       return resource.data.recu < request.time - duration.value(365, 'd');
+    }
+    function entreeSaisie() {
+      let e = request.resource.data;
+      return e.keys().hasOnly(['uid', 'nom', 'appareil', 'le', 'recu', 'type', 'nidId', 'nidCode', 'detail'])
+        && e.uid == moi()
+        && e.recu == request.time
+        && (e.type in ['nid_cree', 'nid_modifie', 'nid_etat', 'obs_creee', 'obs_modifiee', 'obs_supprimee']
+            || (e.type in ['rattachement', 'restauration'] && estAdmin()))
+        && e.nom is string && e.nom.size() <= 200
+        && e.appareil is string && e.appareil.size() <= 20
+        && e.le is string && e.le.size() <= 30
+        && e.get('nidId', '') is string && e.get('nidId', '').size() <= 200
+        && e.get('nidCode', '') is string && e.get('nidCode', '').size() <= 200
+        && e.detail is string && e.detail.size() <= 1000;
+    }
+    match /journalSaisies/{id} {
+      allow read: if estAdmin();
+      allow create: if estParticipant() && entreeSaisie();
+      allow delete: if estAdmin() && perimee();
     }
     match /journalConnexions/{id} {
       allow read: if estAdmin();

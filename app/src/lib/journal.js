@@ -1,4 +1,4 @@
-// Journal des connexions et des exports, lu par les administrateurs (Administration → Journal).
+// Journal des saisies, des connexions et des exports, lu par les administrateurs (Administration → Journal).
 //
 // Les entrées sont écrites par l'appareil : c'est un suivi d'usage entre membres, pas une preuve.
 // Les règles d'accès imposent l'identité et l'heure du serveur, et empêchent de modifier une entrée.
@@ -69,4 +69,22 @@ export async function noterOuverture(profil) {
 /** type : 'excel' (base ou sélection de nids), 'requete' (tableau croisé) ou 'sauvegarde' */
 export function noterExport(profil, type, detail) {
 	noter('journalExports', profil, { type, detail: detail.slice(0, 200) });
+}
+
+/**
+ * type : voir firestore.rules (journalSaisies). `detail` est une fonction : une erreur dans le texte
+ * ne doit pas empêcher la saisie. À appeler avant l'écriture, tant que les anciennes valeurs sont là.
+ * L'entrée part à côté de la saisie, pas dans le même lot : un journal refusé ne fait jamais perdre une saisie.
+ */
+export function noterSaisie(profil, type, nid, detail) {
+	try {
+		const texte = detail();
+		noter('journalSaisies', profil, {
+			type,
+			...(nid ? { nidId: nid.id, nidCode: nid.code } : {}),
+			detail: texte.length > 500 ? `${texte.slice(0, 499)}…` : texte
+		});
+	} catch (e) {
+		console.warn('Journal non enregistré', e);
+	}
 }

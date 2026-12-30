@@ -74,6 +74,7 @@
 	{:else}
 		<p class="discret">Rien en attente d’envoi.</p>
 	{/if}
+	{#if donnees.estParticipant}<p class="discret">Les administrateurs voient qui a saisi, modifié ou supprimé quoi, et quand.</p>{/if}
 </div>
 
 <div class="bloc">

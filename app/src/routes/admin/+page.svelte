@@ -7,6 +7,7 @@
 	import { INDICES, NIVEAUX, ROLES, CONFIG_DEFAUT } from '#lib/constantes.js';
 	import { COLLECTIONS_SAUVEGARDE, lireSauvegarde, restaurer, sauvegarder } from '#lib/export.js';
 
+	import { noterSaisie } from '#lib/journal.js';
 	import Consommation from '#lib/composants/Consommation.svelte';
 	import Journal from '#lib/composants/Journal.svelte';
 
@@ -111,6 +112,7 @@
 			...nids.filter((n) => donnees.coords.get(n.id) && !donnees.coords.get(n.id).createdBy).map((n) => doc(db, 'coords', n.id)),
 			...obs.map((o) => doc(db, 'observations', o.id))
 		];
+		noterSaisie(donnees.profil, 'rattachement', null, () => `à ${u.nom} : ${nids.length} nids et ${obs.length} observations importés au nom de ${p}`);
 		for (let i = 0; i < refs.length; i += 400) {
 			const b = writeBatch(db);
 			refs.slice(i, i + 400).forEach((r) => b.update(r, { createdBy: u.uid }));

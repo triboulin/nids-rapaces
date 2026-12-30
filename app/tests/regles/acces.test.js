@@ -247,6 +247,31 @@ describe('journal des connexions et des exports', () => {
 	});
 });
 
+describe('journal des saisies', () => {
+	const entree = (uid, type, plus = {}) => ({
+		uid, nom: uid, appareil: 'Android', le: new Date().toISOString(), recu: serverTimestamp(), type,
+		nidId: 'ALICE_bo_01', nidCode: 'ALICE_bo_01', detail: 'x', ...plus
+	});
+	it('un participant note ses saisies, un admin les lit', async () => {
+		await setDoc(doc(alice, 'journalSaisies', 's1'), entree('alice', 'nid_cree', { detail: 'é'.repeat(500) }));
+		await setDoc(doc(admin, 'journalSaisies', 's2'), entree('admin', 'restauration'));
+		expect((await getDocs(collection(admin, 'journalSaisies'))).size).toBe(2);
+	});
+	it('refusé : lecteur, nom d’un autre, antidaté, type réservé ou inventé, champ en trop', async () => {
+		await refuse(setDoc(doc(lecteur, 'journalSaisies', 'x1'), entree('lecteur', 'obs_creee')));
+		await refuse(setDoc(doc(alice, 'journalSaisies', 'x2'), entree('bob', 'obs_creee')));
+		await refuse(setDoc(doc(alice, 'journalSaisies', 'x3'), entree('alice', 'obs_creee', { recu: new Date(2020, 0, 1) })));
+		await refuse(setDoc(doc(alice, 'journalSaisies', 'x4'), entree('alice', 'restauration')));
+		await refuse(setDoc(doc(alice, 'journalSaisies', 'x5'), entree('alice', 'autre')));
+		await refuse(setDoc(doc(alice, 'journalSaisies', 'x6'), entree('alice', 'obs_creee', { lat: 46 })));
+	});
+	it('ni lu par un participant, ni modifié, ni effacé avant un an', async () => {
+		await refuse(getDocs(collection(alice, 'journalSaisies')));
+		await refuse(updateDoc(doc(admin, 'journalSaisies', 's1'), { detail: 'y' }));
+		await refuse(deleteDoc(doc(admin, 'journalSaisies', 's1')));
+	});
+});
+
 describe('bouton de retours réservé aux testeurs', () => {
 	it('la clé n’est lisible que par les testeurs et les admins', async () => {
 		await setDoc(doc(admin, 'config', 'retours'), { adresse: 'https://x.fr', cle: 'k' });
