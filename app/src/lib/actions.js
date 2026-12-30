@@ -40,8 +40,20 @@ function entreeEtat(nidId, etat, commentaire, date) {
 	};
 }
 
-/** Création d'un nid (fiche + coordonnées + état initial) ; son premier code devient son identifiant définitif */
-export function creerNid(fiche, position) {
+function entreeObservation(obs) {
+	return {
+		...nettoyer(obs),
+		createdBy: uid(),
+		saisiPar: donnees.monNom,
+		auteurImport: null,
+		createdAt: maintenant(),
+		updatedAt: maintenant(),
+		updatedBy: uid()
+	};
+}
+
+/** Création d'un nid (fiche + coordonnées + état initial, et première observation en option) ; son premier code devient son identifiant définitif */
+export function creerNid(fiche, position, obs = null) {
 	const b = writeBatch(db);
 	const code = fiche.code;
 	b.set(doc(db, 'nids', code), {
@@ -59,8 +71,10 @@ export function creerNid(fiche, position) {
 		b.set(doc(db, 'coords', code), { ...position, createdBy: uid(), updatedAt: maintenant() });
 	}
 	b.set(doc(collection(db, 'etats')), entreeEtat(code, fiche.etat, 'Création du nid'));
+	if (obs) b.set(doc(collection(db, 'observations')), entreeObservation(obs));
 	journal('nid_cree', code, () => detailNouveauNid(fiche, position), code);
-	return attente.suivre(b.commit(), `Nouveau nid ${code}`, position ? 3 : 2);
+	if (obs) journal('obs_creee', code, () => detailObservation(obs), code);
+	return attente.suivre(b.commit(), `Nouveau nid ${code}`, 2 + (position ? 1 : 0) + (obs ? 1 : 0));
 }
 
 /** Modification de la fiche (et éventuellement de la position) par son auteur ou un admin */
@@ -106,15 +120,7 @@ export function changerEtat(id, etat, commentaire, date) {
 export function ajouterControle(obs, nouvelEtat) {
 	const b = writeBatch(db);
 	const ref = doc(collection(db, 'observations'));
-	b.set(ref, {
-		...nettoyer(obs),
-		createdBy: uid(),
-		saisiPar: donnees.monNom,
-		auteurImport: null,
-		createdAt: maintenant(),
-		updatedAt: maintenant(),
-		updatedBy: uid()
-	});
+	b.set(ref, entreeObservation(obs));
 	if (nouvelEtat) {
 		b.update(doc(db, 'nids', obs.nidId), {
 			etat: nouvelEtat.etat,

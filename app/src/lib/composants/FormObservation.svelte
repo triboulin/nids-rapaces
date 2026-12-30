@@ -1,11 +1,12 @@
 <script>
 	import { donnees } from '#lib/donnees.svelte.js';
-	import { ETATS, INDICES, PRECISIONS_EFFECTIF } from '#lib/constantes.js';
+	import { ETATS } from '#lib/constantes.js';
 	import { alerteDerangement, aujourdhui, derniereEspece } from '#lib/regles.js';
 	import { libelleEspece, pointsAnnee } from '#lib/affichage.js';
 	import { saison } from '#lib/saison.svelte.js';
 	import Carte from './Carte.svelte';
-	import { valeursDistinctes } from '#lib/filtres.js';
+	import ChampsObservation from './ChampsObservation.svelte';
+	import { champsObservation, observationSaisie } from '#lib/saisie-observation.js';
 	import { maPosition } from '#lib/position.svelte.js';
 	import { formatDistance } from '#lib/geo.js';
 	import { estActif } from '#lib/regles.js';
@@ -14,29 +15,11 @@
 	let { initial = null, nidId = '', creation = false, onvalider, onannuler } = $props();
 
 	// svelte-ignore state_referenced_locally
-	let f = $state({
-		nidId,
-		date: aujourdhui(),
-		observateurs: [donnees.monNom].filter(Boolean),
-		espece: '',
-		indiceRepro: '',
-		nonOccupe: false,
-		nbPoussins: '',
-		nbPoussinsPrecision: 'exact',
-		nbJeunesEnvol: '',
-		nbJeunesEnvolPrecision: 'exact',
-		remarque: '',
-		...(initial ? $state.snapshot(initial) : {})
-	});
-	if (f.indiceRepro == null) f.indiceRepro = '';
-	if (f.nbPoussins == null) f.nbPoussins = '';
-	if (f.nbJeunesEnvol == null) f.nbJeunesEnvol = '';
-	f.nbPoussinsPrecision ||= 'exact';
-	f.nbJeunesEnvolPrecision ||= 'exact';
+	let f = $state(champsObservation([donnees.monNom].filter(Boolean), { nidId, ...(initial ? $state.snapshot(initial) : {}) }));
+	let champs = $state();
 
 	let changerEtat = $state('');
 	let commentaireEtat = $state('');
-	let nouvelObservateur = $state('');
 	let erreur = $state('');
 	let choixCarte = $state(false);
 	const pointsChoix = $derived(
@@ -82,9 +65,6 @@
 		return donnees.nids.find((n) => n.code === c) ?? donnees.nidsParId.get(c); // l'ancien code marche encore
 	});
 	const codes = $derived(donnees.nids.map((n) => n.code).sort());
-	const personnes = $derived(
-		[...new Set([...donnees.config.personnes, ...valeursDistinctes(donnees.observations, 'observateurs')])].sort()
-	);
 	const alerte = $derived(
 		nid && f.date
 			? alerteDerangement({
@@ -102,36 +82,13 @@
 	const controlesNid = $derived(nid ? (donnees.controlesParNid.get(nid.id) || []).filter((o) => !initial || o.id !== initial.id) : []);
 	const precedente = $derived(nid ? derniereEspece(nid, controlesNid) : null);
 
-	function ajouterObservateur() {
-		const n = nouvelObservateur.trim();
-		if (n && !f.observateurs.includes(n)) f.observateurs.push(n);
-		nouvelObservateur = '';
-	}
-
-	const nombre = (v) => (v === '' || v == null ? null : Math.max(0, Math.round(Number(v))));
-
 	function valider(e) {
 		e.preventDefault();
 		erreur = '';
 		if (!nid) return (erreur = 'Choisissez un nid existant.');
 		if (!f.date) return (erreur = 'Indiquez la date.');
-		if (nouvelObservateur.trim()) ajouterObservateur();
-		const nbP = nombre(f.nbPoussins);
-		const nbJ = nombre(f.nbJeunesEnvol);
-		const obs = {
-			nidId: nid.id,
-			date: f.date,
-			annee: Number(f.date.slice(0, 4)),
-			observateurs: $state.snapshot(f.observateurs),
-			espece: f.espece || null,
-			indiceRepro: f.indiceRepro === '' ? null : Number(f.indiceRepro),
-			nonOccupe: Boolean(f.nonOccupe),
-			nbPoussins: nbP,
-			nbPoussinsPrecision: nbP == null && f.nbPoussinsPrecision !== 'incertain' ? null : f.nbPoussinsPrecision,
-			nbJeunesEnvol: nbJ,
-			nbJeunesEnvolPrecision: nbJ == null && f.nbJeunesEnvolPrecision !== 'incertain' ? null : f.nbJeunesEnvolPrecision,
-			remarque: f.remarque?.trim() || null
-		};
+		champs.ajouterObservateur();
+		const obs = observationSaisie($state.snapshot(f), nid.id);
 		onvalider(obs, changerEtat ? { etat: changerEtat, commentaire: commentaireEtat.trim() } : null);
 	}
 </script>
@@ -185,72 +142,18 @@
 		</div>
 	{/if}
 
-	<div class="bloc">
-		<label for="obs">Observateurs</label>
-		<div class="puces">
-			{#each f.observateurs as o, i (o)}
-				<button type="button" class="petit secondaire" onclick={() => f.observateurs.splice(i, 1)}>{o} ✕</button>
-			{/each}
-		</div>
-		<div class="ligne">
-			<input id="obs" type="text" list="liste-obs" bind:value={nouvelObservateur} placeholder="Ajouter un nom (texte libre)" autocomplete="off"
-				onkeydown={(e) => e.key === 'Enter' && (e.preventDefault(), ajouterObservateur())} />
-			<button type="button" class="secondaire" style="flex:0 0 auto" onclick={ajouterObservateur}>Ajouter</button>
-		</div>
-		<datalist id="liste-obs">{#each personnes as p (p)}<option value={p}></option>{/each}</datalist>
-
-		<label for="espece">Espèce observée</label>
-		<select id="espece" bind:value={f.espece} disabled={f.nonOccupe}>
-			<option value="">{f.nonOccupe ? 'Aucune (nid vide)' : 'Indéterminée'}</option>
-			{#each donnees.config.especes as e (e)}<option>{e}</option>{/each}
-		</select>
-		{#if precedente && !f.nonOccupe}
-			<p class="discret">
-				Dernière espèce connue sur ce nid : {libelleEspece(nid, controlesNid)}.
-				{#if f.espece !== precedente.espece}
-					<button type="button" class="secondaire petit" onclick={() => (f.espece = precedente.espece)}>Même espèce</button>
-				{/if}
-			</p>
-		{/if}
-	</div>
-
-	<div class="bloc">
-		<label for="indice">Indice de reproduction</label>
-		<select id="indice" bind:value={f.indiceRepro} disabled={f.nonOccupe}>
-			<option value="">— Aucun —</option>
-			{#each Object.entries(INDICES) as [k, v] (k)}<option value={k}>{k} · {v}</option>{/each}
-		</select>
-		<label class="case">
-			<input type="checkbox" bind:checked={f.nonOccupe} onchange={() => f.nonOccupe && ((f.indiceRepro = ''), (f.espece = ''))} />
-			Nid non occupé / vide
-		</label>
-		<div class="ligne">
-			<div>
-				<label for="pous">Poussins</label>
-				<input id="pous" type="number" min="0" max="10" inputmode="numeric" bind:value={f.nbPoussins} />
-			</div>
-			<div>
-				<label for="pous-p">Précision</label>
-				<select id="pous-p" bind:value={f.nbPoussinsPrecision}>
-					{#each Object.entries(PRECISIONS_EFFECTIF) as [k, v] (k)}<option value={k}>{v}</option>{/each}
-				</select>
-			</div>
-		</div>
-		<div class="ligne">
-			<div>
-				<label for="jeunes">Jeunes à l’envol</label>
-				<input id="jeunes" type="number" min="0" max="10" inputmode="numeric" bind:value={f.nbJeunesEnvol} />
-			</div>
-			<div>
-				<label for="jeunes-p">Précision</label>
-				<select id="jeunes-p" bind:value={f.nbJeunesEnvolPrecision}>
-					{#each Object.entries(PRECISIONS_EFFECTIF) as [k, v] (k)}<option value={k}>{v}</option>{/each}
-				</select>
-			</div>
-		</div>
-		<label for="rem">Remarques</label>
-		<textarea id="rem" bind:value={f.remarque}></textarea>
-	</div>
+	<ChampsObservation bind:this={champs} bind:f>
+		{#snippet apresEspece()}
+			{#if precedente && !f.nonOccupe}
+				<p class="discret">
+					Dernière espèce connue sur ce nid : {libelleEspece(nid, controlesNid)}.
+					{#if f.espece !== precedente.espece}
+						<button type="button" class="secondaire petit" onclick={() => (f.espece = precedente.espece)}>Même espèce</button>
+					{/if}
+				</p>
+			{/if}
+		{/snippet}
+	</ChampsObservation>
 
 	{#if creation && nid}
 		<div class="bloc">
@@ -287,11 +190,5 @@
 		color: var(--vert);
 		text-decoration: underline;
 		font-weight: 500;
-	}
-	.puces {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.3rem;
-		margin-bottom: 0.4rem;
 	}
 </style>

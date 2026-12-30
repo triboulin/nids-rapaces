@@ -1,4 +1,5 @@
 <script>
+	import { untrack } from 'svelte';
 	import { donnees } from '#lib/donnees.svelte.js';
 	import { ETATS, OUI_NON, ORIENTATIONS, STATUTS_BOISEMENT, TAILLES, TOPOGRAPHIES } from '#lib/constantes.js';
 	import { aujourdhui, proposerCode } from '#lib/regles.js';
@@ -6,6 +7,8 @@
 	import { valeursDistinctes } from '#lib/filtres.js';
 	import Carte from './Carte.svelte';
 	import PositionGPS from './PositionGPS.svelte';
+	import ChampsObservation from './ChampsObservation.svelte';
+	import { champsObservation, observationSaisie } from '#lib/saisie-observation.js';
 	import { communeDuPoint } from '#lib/position.svelte.js';
 
 	let { initial = null, positionInitiale = null, creation = false, onvalider, onannuler } = $props();
@@ -46,6 +49,31 @@
 	let y93 = $state('');
 	let nouveauDecouvreur = $state('');
 	let erreur = $state('');
+
+	// À la création : première observation, saisie dans le même formulaire (facultative, proposée d'office)
+	let avecObservation = $state(true);
+	// svelte-ignore state_referenced_locally
+	let obs = $state(champsObservation([...f.decouvreurs]));
+	let champs = $state();
+	// Sa date et ses observateurs suivent ceux de la découverte, tant qu'ils n'ont pas été changés à la main
+	// svelte-ignore state_referenced_locally
+	let dateAuto = obs.date;
+	// svelte-ignore state_referenced_locally
+	let observateursAuto = JSON.stringify(obs.observateurs);
+	$effect(() => {
+		const date = f.dateDecouverte;
+		untrack(() => {
+			if (date && obs.date === dateAuto) obs.date = dateAuto = date;
+		});
+	});
+	$effect(() => {
+		const noms = [...f.decouvreurs];
+		untrack(() => {
+			if (JSON.stringify(obs.observateurs) !== observateursAuto) return;
+			obs.observateurs = noms;
+			observateursAuto = JSON.stringify(noms);
+		});
+	});
 
 	// Codes pris par les autres nids, y compris leur premier code, qui reste leur identifiant après un changement
 	const codes = $derived(new Set(donnees.nids.filter((n) => n.id !== initial?.id).flatMap((n) => [n.code, n.id])));
@@ -104,6 +132,9 @@
 		if (!f.commune.trim()) return (erreur = 'Indiquez la commune.');
 		if ((latSaisie == null) !== (lonSaisie == null)) return (erreur = 'Indiquez la latitude et la longitude, ou aucune des deux.');
 		if (latSaisie != null && !position) return (erreur = 'Position invalide.');
+		const observer = creation && avecObservation;
+		if (observer && !obs.date) return (erreur = 'Indiquez la date de l’observation.');
+		if (observer) champs.ajouterObservateur();
 		const fiche = {
 			...$state.snapshot(f),
 			commune: f.commune.trim().toUpperCase(),
@@ -116,7 +147,11 @@
 		};
 		for (const k of ['lieuDit', 'boisement', 'parcelle', 'arbre', 'topographie', 'orientation', 'remarque', 'dateDecouverte'])
 			fiche[k] = fiche[k]?.toString().trim() || null;
-		onvalider(fiche, position ? $state.snapshot(position) : null);
+		onvalider(
+			fiche,
+			position ? $state.snapshot(position) : null,
+			observer ? observationSaisie($state.snapshot(obs), fiche.code) : null
+		);
 	}
 
 	const l93 = $derived(position ? versLambert93(position.lat, position.lon) : null);
@@ -222,7 +257,7 @@
 	<div class="bloc">
 		<h3>Description</h3>
 		<p class="discret">
-			L’espèce ne se note pas ici : un nid peut changer d’occupant. Indiquez-la dans une observation{creation ? ', une fois le nid enregistré' : ''}.
+			L’espèce ne se note pas ici : un nid peut changer d’occupant. Indiquez-la dans {creation ? 'l’observation, plus bas' : 'une observation'}.
 		</p>
 		<div class="ligne">
 			<div>
@@ -307,9 +342,26 @@
 		<textarea id="remarque" bind:value={f.remarque}></textarea>
 	</div>
 
+	{#if creation}
+		<div class="bloc">
+			<h3>Observation</h3>
+			<label class="case"><input type="checkbox" bind:checked={avecObservation} /> Ajouter une observation</label>
+			<p class="discret">
+				{avecObservation
+					? 'Enregistrée avec le nid. Décochez pour créer le nid seul.'
+					: 'Le nid sera créé sans observation : il n’apparaîtra pas dans la liste des observations.'}
+			</p>
+			{#if avecObservation}
+				<label for="date-obs">Date de l’observation *</label>
+				<input id="date-obs" type="date" bind:value={obs.date} max={aujourdhui()} required />
+			{/if}
+		</div>
+		{#if avecObservation}<ChampsObservation bind:this={champs} bind:f={obs} />{/if}
+	{/if}
+
 	{#if erreur}<div class="alerte erreur">{erreur}</div>{/if}
 	<div class="actions">
-		<button type="submit">{creation ? 'Créer le nid' : 'Enregistrer'}</button>
+		<button type="submit">{!creation ? 'Enregistrer' : avecObservation ? 'Créer le nid et l’observation' : 'Créer le nid'}</button>
 		<button type="button" class="secondaire" onclick={onannuler}>Annuler</button>
 	</div>
 </form>
