@@ -50,7 +50,7 @@
 		let texte = libelleBilan(b.categorie, b.vide);
 		if (b.jeunes?.n > 0) texte = texteJeunes(b.jeunes.n, b.jeunes.precision);
 		else if (b.poussins?.n > 0) texte = textePoussins(b.poussins.n, b.poussins.precision);
-		return { texte: `${texte} ${annee}`, couleur: CATEGORIES[b.categorie].couleur };
+		return { texte: `${texte} ${annee}`, couleur: CATEGORIES[b.categorie].couleur, encre: CATEGORIES[b.categorie].texte };
 	}
 
 	let exportEnCours = $state(false);
@@ -127,7 +127,7 @@
 				<div class="titre">
 					{nid.code}
 					{const t = $derived(tag(nid, saison.annee))}
-					{#if t}<span class="pastille tag" style:background={t.couleur}>{t.texte}</span>{/if}
+					{#if t}<span class="pastille tag" style:background={t.couleur} style:color={t.encre}>{t.texte}</span>{/if}
 					{#if nid.etat !== 'present'}
 						<span class="pastille" style:color={ETATS[nid.etat]?.couleur}>{ETATS[nid.etat]?.libelle}</span>
 					{/if}

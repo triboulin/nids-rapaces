@@ -73,14 +73,15 @@ export const INDICES = {
 };
 
 export const CATEGORIES = {
-	// libelle : légende des cartes ; bilan : résultat d'un contrôle ou d'une saison pour un nid
+	// libelle : légende des cartes ; bilan : résultat d'un contrôle ou d'une saison pour un nid ;
+	// texte : couleur du texte posé sur la couleur, blanc par défaut
 	jeunes: { libelle: 'Jeunes au nid', bilan: 'Jeunes au nid', couleur: '#2b8a3e' },
-	couple: { libelle: 'Nid occupé', bilan: 'Nid occupé', couleur: '#e8590c' },
-	autre: { libelle: 'Contrôlé, non occupé', bilan: 'Contrôlé, non occupé', couleur: '#7048e8' }
+	couple: { libelle: 'Nid occupé', bilan: 'Nid occupé', couleur: '#e03131' },
+	autre: { libelle: 'Contrôlé, non occupé', bilan: 'Contrôlé, non occupé', couleur: '#f2b705', texte: '#3d2f00' }
 };
 // Sur les cartes, s'ajoutent les nids sans contrôle dans la saison. L'ordre est celui des légendes.
 export const CATEGORIES_CARTE = {
-	non_controle: { libelle: 'Non contrôlé', couleur: '#1971c2' },
+	non_controle: { libelle: 'Non contrôlé', couleur: '#5c7c9c' },
 	autre: CATEGORIES.autre,
 	couple: CATEGORIES.couple,
 	jeunes: CATEGORIES.jeunes

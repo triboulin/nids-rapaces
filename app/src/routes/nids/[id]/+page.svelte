@@ -130,7 +130,7 @@
 					<div class="element">
 						<div class="titre">
 							{b.annee}
-							<span class="pastille tag" style:background={CATEGORIES[b.categorie].couleur}>{libelleBilan(b.categorie, b.vide)}</span>
+							<span class="pastille tag" style:background={CATEGORIES[b.categorie].couleur} style:color={CATEGORIES[b.categorie].texte}>{libelleBilan(b.categorie, b.vide)}</span>
 						</div>
 						<div class="sous">
 							{[
