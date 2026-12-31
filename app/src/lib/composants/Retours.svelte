@@ -59,6 +59,8 @@
 					forceShow: true,
 					enableRightClickComment: true,
 					// un administrateur trie l'ensemble, un testeur commente la page qu'il regarde
+					// un commentaire résolu garderait sinon une coche sur la page ; il reste visible dans le panneau
+					showClosedMarkers: false,
 					defaultPanelScope: estAdmin ? 'all' : 'page',
 					onError: (e) => console.warn('Commentaires des testeurs', e)
 				});

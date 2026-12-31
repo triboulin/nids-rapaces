@@ -79,7 +79,7 @@
 		<div><label for="o-du">Du</label><input id="o-du" type="date" bind:value={f.du} /></div>
 		<div><label for="o-au">Au</label><input id="o-au" type="date" bind:value={f.au} /></div>
 		<div>
-			<label for="o-esp">Espèce observée</label>
+			<label for="o-esp">Espèce</label>
 			<select id="o-esp" bind:value={f.espece}>
 				<option value="">Toutes</option>
 				{#each donnees.config.especes as e (e)}<option>{e}</option>{/each}
@@ -93,7 +93,7 @@
 			</select>
 		</div>
 		<div>
-			<label for="o-com">Commune du nid</label>
+			<label for="o-com">Commune</label>
 			<select id="o-com" bind:value={f.commune}>
 				<option value="">Toutes</option>
 				{#each communes as c (c)}<option>{c}</option>{/each}
