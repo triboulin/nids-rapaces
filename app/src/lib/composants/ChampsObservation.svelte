@@ -33,7 +33,7 @@
 	</div>
 	<datalist id="liste-obs">{#each personnes as p (p)}<option value={p}></option>{/each}</datalist>
 
-	<label for="espece">Espèce observée</label>
+	<label for="espece">Espèce</label>
 	<select id="espece" bind:value={f.espece} disabled={f.nonOccupe}>
 		<option value="">{f.nonOccupe ? 'Aucune (nid vide)' : 'Indéterminée'}</option>
 		{#each donnees.config.especes as e (e)}<option>{e}</option>{/each}

@@ -122,7 +122,7 @@ export async function exporterExcel(selection = null) {
 			Commune: n?.commune ?? null,
 			'Nom du boisement': n?.boisement ?? null,
 			'Statut du boisement': STATUTS_BOISEMENT[n?.statutBoisement] ?? null,
-			'Espèce observée': o.espece,
+			Espèce: o.espece,
 			Observateurs: (o.observateurs || []).join(', '),
 			'Saisi par': saisiPar(o),
 			'Indice de reproduction': o.indiceRepro,
