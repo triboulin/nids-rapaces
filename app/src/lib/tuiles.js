@@ -10,14 +10,16 @@ export const COUCHES = {
 		url: `${WMTS}&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`,
 		maxZoom: 19,
 		ko: 45,
-		fond: true
+		fond: true,
+		teinteForet: '#dde6d3' // teinte médiane du fond sous les forêts, pour les couleurs de la légende
 	},
 	photo: {
 		nom: 'Photos aériennes',
 		url: `${WMTS}&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`,
 		maxZoom: 19,
 		ko: 35,
-		fond: true
+		fond: true,
+		teinteForet: '#394745'
 	},
 	foret: {
 		nom: 'Forêts (BD Forêt)',

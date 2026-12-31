@@ -4,6 +4,8 @@
 	import L from 'leaflet';
 	import { COUCHES, ATTRIBUTION } from '#lib/tuiles.js';
 	import { CENTRE_DEPT } from '#lib/geo.js';
+	import { typesVisibles } from '#lib/foret.js';
+	import LegendeForet from './LegendeForet.svelte';
 
 	let {
 		points = [],
@@ -28,6 +30,10 @@
 	let calqueMarqueur;
 	let positionCalque;
 	let dejaAjustee = false;
+	// Légende de la couche BD Forêt : null tant que la couche n'est pas affichée
+	let foret = $state(null);
+	let fond = $state('plan');
+	const pleine = $derived(hauteur === '100%');
 
 	const CLE_VUE = 'nids.vue';
 	const CLE_FOND = 'nids.fond';
@@ -46,6 +52,7 @@
 			couche._id = id;
 			if (c.fond) fonds[c.nom] = couche;
 			else superpositions[c.nom] = couche;
+			if (id === 'foret') suivreForet(couche);
 		}
 		const fondInitial = localStorage.getItem(CLE_FOND) || 'plan';
 		const vue = sauverVue ? JSON.parse(localStorage.getItem(CLE_VUE) || 'null') : null;
@@ -62,7 +69,11 @@
 
 		L.control.layers(fonds, superpositions, { position: 'topright' }).addTo(carte);
 		L.control.scale({ imperial: false }).addTo(carte);
-		carte.on('baselayerchange', (e) => localStorage.setItem(CLE_FOND, e.layer._id));
+		fond = fondInitial;
+		carte.on('baselayerchange', (e) => {
+			fond = e.layer._id;
+			localStorage.setItem(CLE_FOND, fond);
+		});
 		carte.on('moveend', () => {
 			if (!sauverVue) return;
 			const c = carte.getCenter();
@@ -110,6 +121,22 @@
 	});
 
 	onDestroy(() => carte?.remove());
+
+	function suivreForet(couche) {
+		const lire = () => {
+			if (!carte?.hasLayer(couche)) return;
+			foret = { types: typesVisibles(couche.getContainer(), conteneur.getBoundingClientRect()), chargement: couche.isLoading() };
+		};
+		couche.on('add', () => {
+			foret = { types: [], chargement: true };
+			carte.on('moveend resize', lire);
+		});
+		couche.on('load', lire);
+		couche.on('remove', () => {
+			foret = null;
+			carte.off('moveend resize', lire);
+		});
+	}
 
 	function dessiner(pts) {
 		if (!calque) return;
@@ -174,7 +201,10 @@
 	}
 </script>
 
-<div class={['carte', { 'choix': choix }]} bind:this={conteneur} style:height={hauteur}></div>
+<div class={['carte', { 'choix': choix }]} bind:this={conteneur} style:height={hauteur}>
+	{#if foret && pleine}<LegendeForet {...foret} {fond} surCarte />{/if}
+</div>
+{#if foret && !pleine}<LegendeForet {...foret} {fond} />{/if}
 
 <style>
 	.carte {
