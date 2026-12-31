@@ -11,15 +11,15 @@
 	function valider(obs, etat) {
 		ajouterControle(obs, etat);
 		notifications.afficher(
-			navigator.onLine ? 'Observation enregistrée' : 'Observation enregistrée sur l’appareil, envoi au retour du réseau'
+			navigator.onLine ? 'Contrôle enregistré' : 'Contrôle enregistré sur l’appareil, envoi au retour du réseau'
 		);
 		goto(`/nids/${encodeURIComponent(obs.nidId)}`);
 	}
 </script>
 
-<h1>Nouvelle observation</h1>
+<h1>Nouveau contrôle</h1>
 {#if donnees.estParticipant}
 	<FormObservation creation {nidId} onvalider={valider} onannuler={() => history.back()} />
 {:else}
-	<p>Votre compte ne permet pas d’ajouter des observations.</p>
+	<p>Votre compte ne permet pas d’ajouter des contrôles.</p>
 {/if}

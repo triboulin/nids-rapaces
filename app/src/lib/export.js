@@ -210,7 +210,7 @@ export async function exporterExcel(selection = null) {
 		new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
 		`nids-rapaces${selection ? '_selection' : ''}_${horodatage()}.xlsx`
 	);
-	const contenu = `${lignesNids.length} nids, ${lignesControles.length} observations, ${estParticipant ? 'avec' : 'sans'} les positions`;
+	const contenu = `${lignesNids.length} nids, ${lignesControles.length} contrôles, ${estParticipant ? 'avec' : 'sans'} les positions`;
 	const criteres = selection?.criteres.map(([, v]) => v).join(', ');
 	noterExport(donnees.profil, 'excel', selection ? `Sélection : ${contenu} (${criteres})` : `Tout : ${contenu}`);
 	return { nids: lignesNids.length, controles: lignesControles.length };

@@ -7,7 +7,7 @@
 
 	function valider(fiche, position, obs) {
 		creerNid(fiche, position, obs);
-		notifications.afficher(`Nid ${fiche.code} créé${obs ? ', avec une observation' : ''}${navigator.onLine ? '' : ' (sera envoyé au retour du réseau)'}`);
+		notifications.afficher(`Nid ${fiche.code} créé${obs ? ', avec un contrôle' : ''}${navigator.onLine ? '' : ' (sera envoyé au retour du réseau)'}`);
 		goto(`/nids/${encodeURIComponent(fiche.code)}`);
 	}
 </script>

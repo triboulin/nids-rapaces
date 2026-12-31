@@ -76,7 +76,7 @@
 
 	{#if donnees.estParticipant}
 		<div class="actions">
-			<a class="bouton" href="/observations/nouvelle?nid={encodeURIComponent(id)}">+ Observation</a>
+			<a class="bouton" href="/observations/nouvelle?nid={encodeURIComponent(id)}">+ Contrôle</a>
 			{#if pos}<a class="bouton secondaire" href="/nids/{encodeURIComponent(id)}/guidage">Me guider</a>{/if}
 		</div>
 		<div class="liens">
@@ -168,11 +168,11 @@
 			</table>
 		</div>
 	{:else}
-		<p class="discret">Aucune observation.</p>
+		<p class="discret">Aucun contrôle.</p>
 	{/if}
 	<p class="discret">Dernière année occupée connue : {derniereOccupation(nid, controles, donnees.config) ?? '—'}</p>
 
-	<h2>Observations ({controles.length})</h2>
+	<h2>Contrôles ({controles.length})</h2>
 	<ul class="liste">
 		{#each controles as o (o.id)}
 			<li>

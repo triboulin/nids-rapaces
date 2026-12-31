@@ -29,13 +29,13 @@
 
 	const norm = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-	const resultats = $derived.by(() => {
+	// Toutes saisons confondues : la saison s'applique ensuite, pour pouvoir dire ce qu'elle masque
+	const trouves = $derived.by(() => {
 		const q = norm(f.q).trim();
 		const uid = donnees.utilisateur?.uid;
 		return donnees.observations
 			.filter((o) => {
 				const n = donnees.nidsParId.get(o.nidId);
-				if (!f.toutes && o.annee !== saison.annee) return false;
 				if (f.du && (!o.date || o.date < f.du)) return false;
 				if (f.au && (!o.date || o.date > f.au)) return false;
 				if (f.espece && o.espece !== f.espece) return false;
@@ -51,6 +51,7 @@
 			})
 			.sort((a, b) => cleDate(b).localeCompare(cleDate(a)) || donnees.codeNid(a.nidId).localeCompare(donnees.codeNid(b.nidId)));
 	});
+	const resultats = $derived(f.toutes ? trouves : trouves.filter((o) => o.annee === saison.annee));
 
 	$effect(() => {
 		const p = new URLSearchParams(Object.entries(f).filter(([, v]) => v));
@@ -60,8 +61,8 @@
 </script>
 
 <div class="entete">
-	<h1>Observations <span class="discret">({resultats.length})</span></h1>
-	{#if donnees.estParticipant}<a class="bouton" href="/observations/nouvelle">+ Observation</a>{/if}
+	<h1>Contrôles <span class="discret">({resultats.length})</span></h1>
+	{#if donnees.estParticipant}<a class="bouton" href="/observations/nouvelle">+ Contrôle</a>{/if}
 </div>
 
 <div class="recherche">
@@ -115,7 +116,7 @@
 			</div>
 		{/if}
 		<div style="display:flex;align-items:end;padding-top:.6rem">
-			<button class="secondaire petit" onclick={() => (f = { ...VIDES })}>Réinitialiser</button>
+			<button class="secondaire petit" onclick={() => (f = { ...VIDES, toutes: f.toutes })}>Réinitialiser</button>
 		</div>
 	</div>
 {/if}
@@ -138,7 +139,13 @@
 			</a>
 		</li>
 	{:else}
-		<li class="discret">{donnees.chargees ? 'Aucune observation ne correspond.' : 'Chargement…'}</li>
+		<li class="discret">
+			{#if !donnees.chargees}Chargement…
+			{:else if trouves.length}
+				Aucun contrôle en {saison.annee}.
+				<button class="secondaire petit" onclick={() => changerSaison('toutes')}>Voir les autres saisons ({trouves.length})</button>
+			{:else}Aucun contrôle.{/if}
+		</li>
 	{/each}
 </ul>
 {#if resultats.length > limite}

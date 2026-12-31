@@ -106,13 +106,13 @@
 		const nids = donnees.nids.filter((n) => n.auteurImport === p && !n.createdBy);
 		const obs = donnees.observations.filter((o) => o.auteurImport === p && !o.createdBy);
 		if (!nids.length && !obs.length) return notifications.afficher(`Aucune donnée importée à rattacher pour ${p}.`);
-		if (!confirm(`Rattacher à ${u.nom} : ${nids.length} nids et ${obs.length} observations importés au nom de ${p} ?`)) return;
+		if (!confirm(`Rattacher à ${u.nom} : ${nids.length} nids et ${obs.length} contrôles importés au nom de ${p} ?`)) return;
 		const refs = [
 			...nids.map((n) => doc(db, 'nids', n.id)),
 			...nids.filter((n) => donnees.coords.get(n.id) && !donnees.coords.get(n.id).createdBy).map((n) => doc(db, 'coords', n.id)),
 			...obs.map((o) => doc(db, 'observations', o.id))
 		];
-		noterSaisie(donnees.profil, 'rattachement', null, () => `à ${u.nom} : ${nids.length} nids et ${obs.length} observations importés au nom de ${p}`);
+		noterSaisie(donnees.profil, 'rattachement', null, () => `à ${u.nom} : ${nids.length} nids et ${obs.length} contrôles importés au nom de ${p}`);
 		for (let i = 0; i < refs.length; i += 400) {
 			const b = writeBatch(db);
 			refs.slice(i, i + 400).forEach((r) => b.update(r, { createdBy: u.uid }));
@@ -365,7 +365,7 @@
 			<textarea id="c-esp" rows="8" bind:value={cfg.especes}></textarea>
 			<label for="c-pers">Personnes du groupe (une par ligne, proposées comme observateurs)</label>
 			<textarea id="c-pers" rows="8" bind:value={cfg.personnes}></textarea>
-			<label for="c-nr">« Non revus » à partir de combien d’années sans observation</label>
+			<label for="c-nr">« Non revus » à partir de combien d’années sans contrôle</label>
 			<input id="c-nr" type="number" min="1" max="10" bind:value={cfg.nonRevusAnnees} />
 		</div>
 
@@ -391,7 +391,7 @@
 
 		<div class="bloc">
 			<h3 style="margin-top:0">Alerte de dérangement</h3>
-			<p class="discret">Période sensible (format MM-JJ) et délai minimal entre deux observations d’un même nid.</p>
+			<p class="discret">Période sensible (format MM-JJ) et délai minimal entre deux contrôles d’un même nid.</p>
 			<div class="defilement-h">
 				<table>
 					<thead><tr><th>Espèce</th><th>Début</th><th>Fin</th><th>Délai (jours)</th></tr></thead>
@@ -413,7 +413,7 @@
 		<div class="bloc">
 			<h2 style="margin-top:0">Sauvegarde complète</h2>
 			<p class="discret">
-				Fichier JSON contenant toute la base (nids, positions, observations, états, paramètres, comptes et invitations).
+				Fichier JSON contenant toute la base (nids, positions, contrôles, états, paramètres, comptes et invitations).
 				À conserver en lieu sûr : il contient les positions des nids.
 			</p>
 			<button onclick={telechargerSauvegarde} disabled={sauvegardeEnCours}>

@@ -24,7 +24,7 @@
 		exportEnCours = true;
 		try {
 			const r = await exporterExcel();
-			notifications.succes(`Export prêt : ${r.nids} nids, ${r.controles} observations`);
+			notifications.succes(`Export prêt : ${r.nids} nids, ${r.controles} contrôles`);
 		} catch (e) {
 			console.error(e);
 			notifications.erreur('Échec de l’export');
@@ -48,14 +48,14 @@
 	<strong>{donnees.profil.nom}</strong><br />
 	<span class="discret">{donnees.profil.email} · {ROLES[donnees.role]}</span>
 	{#if donnees.profil.personne && donnees.profil.personne !== donnees.profil.nom}
-		<br /><span class="discret">Nom utilisé dans les observations : {donnees.profil.personne}</span>
+		<br /><span class="discret">Nom utilisé dans les contrôles : {donnees.profil.personne}</span>
 	{/if}
 </div>
 
 {#if donnees.peutRequeter}
 	<div class="bloc">
 		<h2 style="margin-top:0">Requêtes</h2>
-		<p class="discret">Croiser les données des nids et des observations dans un tableau, à exporter en Excel.</p>
+		<p class="discret">Croiser les données des nids et des contrôles dans un tableau, à exporter en Excel.</p>
 		<a class="bouton secondaire" href="/requetes">Ouvrir les requêtes</a>
 	</div>
 {/if}
@@ -80,7 +80,7 @@
 <div class="bloc">
 	<h2 style="margin-top:0">Exporter</h2>
 	<p class="discret">
-		Classeur Excel complet : nids{donnees.estParticipant ? ' (avec coordonnées)' : ''}, observations, bilans par saison,
+		Classeur Excel complet : nids{donnees.estParticipant ? ' (avec coordonnées)' : ''}, contrôles, bilans par saison,
 		historique des états. Rappel : ces données ne doivent pas sortir du groupe. Les administrateurs voient qui exporte et quand.
 	</p>
 	<button onclick={exporter} disabled={exportEnCours}>{exportEnCours ? 'Préparation…' : 'Télécharger le fichier Excel'}</button>

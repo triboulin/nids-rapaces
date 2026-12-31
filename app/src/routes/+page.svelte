@@ -91,7 +91,7 @@
 		<a class="stat" href="/nids"><div class="valeur">{stats.suivis}</div><div class="libelle">nids suivis (en place ou à rechercher)</div></a>
 		<a class="stat" href="/nids?bilan=controle&etat=tous">
 			<div class="valeur">{pct(stats.nidsControles, saisonSuivie.connus)} %</div>
-			<div class="libelle">des nids contrôlés en {annee} ({stats.nidsControles} sur {saisonSuivie.connus}, {stats.controles} observations)</div>
+			<div class="libelle">des nids contrôlés en {annee} ({stats.nidsControles} sur {saisonSuivie.connus}, {stats.controles} contrôles)</div>
 		</a>
 		<a class="stat" href="/nids?bilan=occupe&etat=tous">
 			<div class="valeur">{pct(stats.couples, stats.nidsControles)} %</div>
@@ -165,7 +165,7 @@
 		</div>
 	{/if}
 
-	<h2>Dernières observations saisies</h2>
+	<h2>Derniers contrôles</h2>
 	<ul class="liste">
 		{#each derniersControles as o (o.id)}
 			<li>
@@ -180,7 +180,7 @@
 				</a>
 			</li>
 		{:else}
-			<li class="discret">Aucune observation.</li>
+			<li class="discret">Aucun contrôle.</li>
 		{/each}
 	</ul>
 

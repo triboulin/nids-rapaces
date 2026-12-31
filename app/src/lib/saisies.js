@@ -54,7 +54,7 @@ function differences(champs, avant, apres) {
 
 const effectif = (titre, a, b) => (a === b ? null : `${titre} : ${a ?? 'vide'} → ${b ?? 'vide'}`);
 const texteEtat = (etat, commentaire) => `état : ${ETATS[etat]?.libelle ?? etat}${commentaire ? ` (${court(commentaire)})` : ''}`;
-const dateObservation = (o) => (o.date ? `observation du ${formatDate(o.date)}` : `observation de ${o.annee}`);
+const dateObservation = (o) => (o.date ? `contrôle du ${formatDate(o.date)}` : `contrôle de ${o.annee}`);
 
 export function detailNouveauNid(fiche, position) {
 	return lignes(libelleLieu(fiche), texteEtat(fiche.etat), position ? null : 'sans position');
@@ -97,5 +97,5 @@ export function detailModificationObservation(avant, apres) {
 			texteJeunes(apres.nbJeunesEnvol, apres.nbJeunesEnvolPrecision)
 		)
 	];
-	return lignes(dateObservation(o), lignes(...changements) || 'enregistrée sans changement');
+	return lignes(dateObservation(o), lignes(...changements) || 'enregistré sans changement');
 }

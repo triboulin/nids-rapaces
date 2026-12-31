@@ -79,7 +79,7 @@
 			? [{ href: '/carte', libelle: 'Carte', icone: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14' }]
 			: []),
 		{ href: '/nids', libelle: 'Nids', icone: 'M3 14c3 4 15 4 18 0M5 12c3 2 11 2 14 0M9 10a3 2.4 0 1 0 6 0a3 2.4 0 1 0-6 0' },
-		{ href: '/observations', libelle: 'Observations', icone: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0' },
+		{ href: '/observations', libelle: 'Contrôles', icone: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0' },
 		{ href: '/plus', libelle: 'Plus', icone: 'M4 6h16M4 12h16M4 18h16' }
 	]);
 

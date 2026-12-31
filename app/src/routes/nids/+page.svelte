@@ -58,7 +58,7 @@
 		exportEnCours = true;
 		try {
 			const r = await exporterExcel({ nids: resultats.map((x) => x.nid), criteres: decrireFiltres(filtres, saison.annee) });
-			notifications.succes(`Export prêt : ${r.nids} nid${r.nids > 1 ? 's' : ''}, ${r.controles} observation${r.controles > 1 ? 's' : ''}`);
+			notifications.succes(`Export prêt : ${r.nids} nid${r.nids > 1 ? 's' : ''}, ${r.controles} contrôle${r.controles > 1 ? 's' : ''}`);
 		} catch (e) {
 			console.error(e);
 			notifications.erreur('Échec de l’export');
@@ -139,7 +139,7 @@
 				<div class="sous">{libelleLieu(nid)}</div>
 				<div class="sous">Dernière espèce : {libelleEspece(nid, donnees.controlesParNid.get(nid.id))}</div>
 				<div class="sous">
-					{dernier ? `Dernière observation : ${formatDate(dernier.date, dernier.annee)}` : 'Aucune observation'}
+					{dernier ? `Dernier contrôle : ${formatDate(dernier.date, dernier.annee)}` : 'Aucun contrôle'}
 					{#if donnees.estParticipant && !nid.aCoordonnees} · sans position{/if}
 					{#if distance != null && distance !== Infinity} · <strong>{formatDistance(distance)}</strong>{/if}
 				</div>

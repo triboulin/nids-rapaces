@@ -28,7 +28,7 @@ describe('journal des saisies', () => {
 		expect(detailEtat(nid, 'disparu', 'tombé')).toBe('En place → Disparu (tombé)');
 	});
 	it('observation ajoutée, puis modifiée', () => {
-		expect(detailObservation(obs, { etat: 'degrade' })).toMatch(/^observation du .*Buse variable · Alice · état : Dégradé$/);
+		expect(detailObservation(obs, { etat: 'degrade' })).toMatch(/^contrôle du .*Buse variable · Alice · état : Dégradé$/);
 		expect(detailModificationObservation(obs, { ...obs, espece: 'Milan royal', nbPoussins: 2, nbPoussinsPrecision: 'exact' })).toMatch(
 			/espèce : Buse variable → Milan royal · poussins : vide → 2 poussins$/
 		);

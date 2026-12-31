@@ -16,27 +16,27 @@
 	function valider(nouvelle) {
 		modifierControle(id, nouvelle);
 		edition = false;
-		notifications.afficher('Observation modifiée');
+		notifications.afficher('Contrôle modifié');
 	}
 
 	function supprimer() {
-		if (!confirm('Supprimer définitivement cette observation ?')) return;
+		if (!confirm('Supprimer définitivement ce contrôle ?')) return;
 		const nidId = obs.nidId;
 		supprimerControle(id, nidId);
-		notifications.afficher('Observation supprimée');
+		notifications.afficher('Contrôle supprimé');
 		goto(`/nids/${encodeURIComponent(nidId)}`);
 	}
 </script>
 
 {#if !obs}
-	<p class="discret">{donnees.chargees ? 'Observation introuvable.' : 'Chargement…'}</p>
+	<p class="discret">{donnees.chargees ? 'Contrôle introuvable.' : 'Chargement…'}</p>
 {:else if edition}
-	<h1>Modifier l’observation</h1>
+	<h1>Modifier le contrôle</h1>
 	<FormObservation initial={obs} nidId={obs.nidId} onvalider={valider} onannuler={() => (edition = false)} />
 {:else}
 	<a class="retour" href="/nids/{encodeURIComponent(obs.nidId)}">‹ {donnees.codeNid(obs.nidId)}</a>
 	<h1>
-		Observation {obs.date ? `du ${formatDate(obs.date)}` : `${obs.annee} (date inconnue)`}
+		Contrôle {obs.date ? `du ${formatDate(obs.date)}` : `${obs.annee} (date inconnue)`}
 		{#if obs._attente}<span class="pastille attente">non envoyé</span>{/if}
 	</h1>
 	<div class="bloc">
@@ -59,7 +59,7 @@
 			<button class="danger" onclick={supprimer}>Supprimer</button>
 		</div>
 	{:else if donnees.estParticipant}
-		<p class="discret">Seul l’auteur de cette observation ou un administrateur peut la modifier.</p>
+		<p class="discret">Seul l’auteur de ce contrôle ou un administrateur peut la modifier.</p>
 	{/if}
 {/if}
 

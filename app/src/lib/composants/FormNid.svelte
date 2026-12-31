@@ -133,7 +133,7 @@
 		if ((latSaisie == null) !== (lonSaisie == null)) return (erreur = 'Indiquez la latitude et la longitude, ou aucune des deux.');
 		if (latSaisie != null && !position) return (erreur = 'Position invalide.');
 		const observer = creation && avecObservation;
-		if (observer && !obs.date) return (erreur = 'Indiquez la date de l’observation.');
+		if (observer && !obs.date) return (erreur = 'Indiquez la date du contrôle.');
 		if (observer) champs.ajouterObservateur();
 		const fiche = {
 			...$state.snapshot(f),
@@ -248,7 +248,7 @@
 		<p class="discret">
 			{creation
 				? 'Proposé automatiquement : COMMUNE_boisement_numéro.'
-				: 'Modifiable : les observations, la position et l’historique restent rattachés au nid.'}
+				: 'Modifiable : les contrôles, la position et l’historique restent rattachés au nid.'}
 		</p>
 	</div>
 
@@ -257,7 +257,7 @@
 	<div class="bloc">
 		<h3>Description</h3>
 		<p class="discret">
-			L’espèce ne se note pas ici : un nid peut changer d’occupant. Indiquez-la dans {creation ? 'l’observation, plus bas' : 'une observation'}.
+			L’espèce ne se note pas ici : un nid peut changer d’occupant. Indiquez-la dans {creation ? 'le contrôle, plus bas' : 'un contrôle'}.
 		</p>
 		<div class="ligne">
 			<div>
@@ -344,15 +344,15 @@
 
 	{#if creation}
 		<div class="bloc">
-			<h3>Observation</h3>
-			<label class="case"><input type="checkbox" bind:checked={avecObservation} /> Ajouter une observation</label>
+			<h3>Contrôle</h3>
+			<label class="case"><input type="checkbox" bind:checked={avecObservation} /> Ajouter un contrôle</label>
 			<p class="discret">
 				{avecObservation
-					? 'Enregistrée avec le nid. Décochez pour créer le nid seul.'
-					: 'Le nid sera créé sans observation : il n’apparaîtra pas dans la liste des observations.'}
+					? 'Enregistré avec le nid. Décochez pour créer le nid seul.'
+					: 'Le nid sera créé sans contrôle : il n’apparaîtra pas dans la liste des contrôles.'}
 			</p>
 			{#if avecObservation}
-				<label for="date-obs">Date de l’observation *</label>
+				<label for="date-obs">Date du contrôle *</label>
 				<input id="date-obs" type="date" bind:value={obs.date} max={aujourdhui()} required />
 			{/if}
 		</div>
@@ -361,7 +361,7 @@
 
 	{#if erreur}<div class="alerte erreur">{erreur}</div>{/if}
 	<div class="actions">
-		<button type="submit">{!creation ? 'Enregistrer' : avecObservation ? 'Créer le nid et l’observation' : 'Créer le nid'}</button>
+		<button type="submit">{!creation ? 'Enregistrer' : avecObservation ? 'Créer le nid et le contrôle' : 'Créer le nid'}</button>
 		<button type="button" class="secondaire" onclick={onannuler}>Annuler</button>
 	</div>
 </form>
