@@ -107,7 +107,7 @@
 		<h2>Carte de la saison {annee}</h2>
 		<div class="legende">
 			{#each Object.entries(CATEGORIES_CARTE) as [k, c] (k)}
-				<span><span class="point" style:background={c.couleur} style:opacity={k === 'non_controle' ? 0.6 : 1}></span> {c.libelle}</span>
+				<span><span class="point" style:background={c.couleur}></span> {c.libelle}</span>
 			{/each}
 		</div>
 		<Carte {points} hauteur="340px" onselect={(id) => goto(`/nids/${encodeURIComponent(id)}`)} />

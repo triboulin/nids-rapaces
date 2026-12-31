@@ -37,8 +37,8 @@ export function pointsAnnee({ nids, coords, controlesParNid, config, annee, inac
 			lon: c.lon,
 			categorie: cat,
 			couleur: CATEGORIES_CARTE[cat].couleur,
-			rayon: discret ? 5 : 8,
-			opacite: discret ? 0.55 : 0.95,
+			rayon: discret ? 6 : 8,
+			opacite: discret ? 0.85 : 0.95,
 			attente: n._attente || c._attente,
 			titre: n.code,
 			sousTitre: b

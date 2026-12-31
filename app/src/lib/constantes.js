@@ -80,7 +80,7 @@ export const CATEGORIES = {
 };
 // Sur les cartes, s'ajoutent les nids sans contrôle dans la saison. L'ordre est celui des légendes.
 export const CATEGORIES_CARTE = {
-	non_controle: { libelle: 'Non contrôlé', couleur: '#868e96' },
+	non_controle: { libelle: 'Non contrôlé', couleur: '#1971c2' },
 	autre: CATEGORIES.autre,
 	couple: CATEGORIES.couple,
 	jeunes: CATEGORIES.jeunes
